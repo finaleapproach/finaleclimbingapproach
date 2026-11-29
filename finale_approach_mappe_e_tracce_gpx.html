@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finale Approach — Tracce GPS e Accessi Falesie di Finale Ligure</title>
+
+  <!-- Font Inter per alta leggibilità all'aperto -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sea: '#0c4a6e',
+            seaDark: '#082f49',
+            seaBright: '#0369a1',
+            seaSoft: '#f0f9ff',
+            limestone: '#f8fafc',
+            stoneBorder: '#e2e8f0',
+            terracotta: '#ea580c',
+            terracottaHover: '#c2410c',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet CSS (Motore cartografico open-source) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overscroll-behavior: none;
+    }
+
+    /* Popup Leaflet curati e leggibili */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.2);
+      border: 1px solid #e2e8f0;
+      padding: 2px;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #0f172a;
+    }
+
+    /* Pallino blu animato per GPS Live */
+    .gps-pulse {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      background-color: #2563eb;
+      border: 3px solid #ffffff;
+      border-radius: 9999px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.65);
+    }
+    .gps-pulse::after {
+      content: '';
+      position: absolute;
+      top: -9px;
+      left: -9px;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      background-color: rgba(37, 99, 235, 0.35);
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(2.3); opacity: 0; }
+    }
+
+    /* Scrollbar discreta per iPad e desktop */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-limestone text-slate-900 overflow-hidden select-none">
+
+  <!-- Contenitore Principale Responsive -->
+  <div class="flex flex-col md:flex-row h-screen w-screen overflow-hidden">
+
+    <!-- =================================================================== -->
+    <!-- BARRA SUPERIORE SOLO MOBILE: Cambio rapido Elenco <-> Mappa         -->
+    <!-- =================================================================== -->
+    <div class="md:hidden bg-white text-slate-900 border-b border-stoneBorder px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-xs z-30">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-sea flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+          </svg>
+        </div>
+        <span class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 truncate">Finale Approach</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Selettore Lingua Compatto Mobile -->
+        <select
+          id="mobile-lang-select"
+          aria-label="Lingua / Language"
+          class="px-2 py-1.5 rounded-xl border border-stoneBorder bg-limestone text-[11px] font-extrabold text-sea focus:outline-none focus:ring-2 focus:ring-seaBright/40 touch-manipulation"
+        >
+          <option value="it">IT</option>
+          <option value="en">EN</option>
+          <option value="de">DE</option>
+          <option value="fr">FR</option>
+        </select>
+
+        <!-- Segmented Switch Mobile: Elenco & Filtri / Mappa -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-stoneBorder shrink-0">
+          <button
+            id="mobile-tab-list"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-sea text-white shadow-sm touch-manipulation"
+          >
+            Elenco
+          </button>
+          <button
+            id="mobile-tab-map"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 touch-manipulation"
+          >
+            Mappa
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SIDEBAR (Elenco, Filtri, Selettore Zone, Dettaglio Falesia)         -->
+    <!-- =================================================================== -->
+    <aside
+      id="sidebar-pane"
+      class="flex flex-col w-full md:w-[420px] lg:w-[445px] flex-1 md:flex-none md:h-full bg-limestone border-r border-stoneBorder overflow-hidden z-20"
+    >
+      <!-- Header Luminoso "Calcare & Mare" + Callout Comunitario -->
+      <header class="bg-white border-b border-stoneBorder px-5 pt-4 pb-4 shrink-0">
+        <!-- Titolo + Selettore Lingua (su mobile il titolo è nella barra superiore) -->
+        <div class="hidden md:flex items-center justify-between gap-2 mb-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-sea flex items-center justify-center shadow-sm shrink-0">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight truncate">
+                Finale Approach
+              </h1>
+              <p id="header-subtitle" class="text-xs text-slate-500 font-medium truncate">
+                Tracce GPX &amp; accessi falesie • Finale Ligure
+              </p>
+            </div>
+          </div>
+
+          <!-- Selettore Lingua Desktop / iPad -->
+          <div class="flex items-center bg-limestone p-0.5 rounded-xl border border-stoneBorder shrink-0" role="group" aria-label="Seleziona lingua">
+            <button type="button" data-lang="it" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition bg-sea text-white shadow-xs touch-manipulation">IT</button>
+            <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-500 hover:text-slate-900 touch-manipulation">EN</button>
+            <button type="button" data-lang="de" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-500 hover:text-slate-900 touch-manipulation">DE</button>
+            <button type="button" data-lang="fr" class="lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-500 hover:text-slate-900 touch-manipulation">FR</button>
+          </div>
+        </div>
+
+        <!-- Callout Comunitario con icona delle persone -->
+        <div class="rounded-2xl bg-seaSoft/75 border border-sky-200/80 p-3.5 text-xs leading-relaxed text-slate-700">
+          <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-white border border-sky-200/90 text-sea flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <p id="community-callout-text">
+              <strong class="text-sea">Progetto senza scopo di lucro e con fine comunitario.</strong> Il sito nasce dall’aiuto reciproco tra climber: inviare una traccia GPX, segnalare un problema o un’inesattezza aiuta tutta la community.
+            </p>
+          </div>
+
+          <!-- Pulsante Privacy-First per inviare GPX o segnalazioni -->
+          <button
+            id="submit-community-btn"
+            type="button"
+            class="mt-3 w-full py-2.5 px-3.5 rounded-xl bg-sea hover:bg-seaDark active:scale-[0.99]
+                   text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition touch-manipulation"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span id="submit-community-btn-label">Invia traccia GPX o Segnalazione</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Area Controlli (Ricerca, Filtro Zona minimalista, Esposizione) - nascosta in vista dettaglio -->
+      <div id="controls-bar" class="px-4 py-3 bg-white border-b border-stoneBorder space-y-2.5 shrink-0">
+        <!-- Barra di ricerca -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Cerca falesia o zona (es. Perti, Cucco, Boulder)..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-stoneBorder bg-limestone text-slate-900 placeholder-slate-400
+                   focus:outline-none focus:ring-2 focus:ring-seaBright/40 focus:border-seaBright focus:bg-white transition"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
+            aria-label="Cancella ricerca"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Selettore Zona Professionale (Dropdown compatto e pulito) -->
+        <div class="relative">
+          <button
+            id="legend-toggle-btn"
+            type="button"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stoneBorder bg-white hover:bg-limestone
+                   flex items-center justify-between gap-2 text-xs font-semibold text-slate-800 transition touch-manipulation"
+            aria-expanded="false"
+          >
+            <span class="flex items-center gap-2 min-w-0">
+              <span id="zone-filter-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Zona</span>
+              <span class="h-3.5 w-px bg-stoneBorder shrink-0"></span>
+              <span id="legend-summary-label" class="truncate font-semibold text-slate-800">Tutte le aree (12)</span>
+            </span>
+            <svg id="legend-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Menu a tendina pulito delle 12 zone -->
+          <div
+            id="legend-content"
+            class="hidden mt-1.5 p-1.5 rounded-xl border border-stoneBorder bg-white shadow-lg max-h-60 overflow-y-auto custom-scroll"
+          >
+            <!-- Popolato da JS con le 12 zone esatte + Tutte -->
+          </div>
+        </div>
+
+        <!-- Filtri Esposizione (compatti su una riga) -->
+        <div class="flex items-center gap-2 pt-0.5">
+          <span id="exposure-filter-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+            Esp.
+          </span>
+          <div id="exposure-pills" class="flex flex-wrap gap-1.5 flex-1">
+            <!-- Popolato da JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Scorrevole: Lista Raggruppata per Zona oppure Scheda Dettaglio -->
+      <div id="panel-body" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 select-text">
+        <!-- Popolato dinamicamente via JavaScript -->
+      </div>
+
+      <!-- Footer sempre visibile con accesso al Disclaimer Legale -->
+      <footer class="px-5 py-3 bg-white border-t border-stoneBorder flex items-center justify-center shrink-0">
+        <button
+          id="open-disclaimer-footer-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-sea transition py-1 px-2.5 rounded-lg hover:bg-limestone touch-manipulation"
+        >
+          <svg class="w-3.5 h-3.5 text-seaBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span id="footer-disclaimer-label">Note Legali &amp; Disclaimer</span>
+        </button>
+      </footer>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- AREA MAPPA INTERATTIVA                                              -->
+    <!-- =================================================================== -->
+    <main id="map-pane" class="hidden md:block relative flex-1 h-full w-full z-0">
+      <div id="map" class="h-full w-full bg-slate-200"></div>
+
+      <!-- Selettore Layer Cartografici (Top-Right) -->
+      <div class="absolute top-3 right-3 z-[800] flex items-center bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-lg border border-stoneBorder">
+        <button
+          data-layer="topo"
+          type="button"
+          class="layer-btn px-3 py-2 rounded-xl text-xs font-bold transition bg-sea text-white shadow-sm touch-manipulation"
+        >
+          Topo
+        </button>
+        <button
+          data-layer="satellite"
+          type="button"
+          class="layer-btn px-3 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-limestone touch-manipulation"
+        >
+          Satellite
+        </button>
+        <button
+          data-layer="osm"
+          type="button"
+          class="layer-btn px-3 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-limestone touch-manipulation"
+        >
+          OSM
+        </button>
+      </div>
+
+      <!-- Pulsanti Flottanti Mappa (Bottom-Right): GPS Live, Reset Vista -->
+      <div class="absolute right-3 bottom-6 z-[800] flex flex-col items-end gap-2.5">
+        <!-- Pulsante Flottante "GPS Live" -->
+        <button
+          id="gps-btn"
+          type="button"
+          class="px-3.5 py-3 rounded-2xl bg-white text-sea shadow-lg border border-stoneBorder
+                 flex items-center gap-2 text-xs font-extrabold hover:bg-limestone active:scale-95 transition touch-manipulation"
+          title="Attiva o disattiva il pallino blu GPS in tempo reale"
+          aria-label="Attiva GPS Live"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3"/><path d="M12 19v3"/>
+            <path d="M2 12h3"/><path d="M19 12h3"/>
+            <circle cx="12" cy="12" r="7" stroke-opacity="0.35"/>
+          </svg>
+          <span>GPS Live</span>
+        </button>
+
+        <!-- Pulsante Inquadra tutte le falesie visibili -->
+        <button
+          id="reset-view-btn"
+          type="button"
+          class="w-11 h-11 rounded-2xl bg-white text-sea shadow-lg border border-stoneBorder
+                 flex items-center justify-center hover:bg-limestone active:scale-95 transition touch-manipulation"
+          title="Inquadra tutte le falesie filtrate"
+          aria-label="Inquadra tutte le falesie"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MODALE 1: INVIO TRACCIA GPX / SEGNALAZIONE (se LINK_MODULO_INVIO="")-->
+    <!-- =================================================================== -->
+    <div
+      id="community-modal"
+      class="hidden fixed inset-0 z-[2500] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="community-modal-title"
+    >
+      <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-stoneBorder overflow-hidden flex flex-col">
+        <div class="px-6 py-4 bg-sea text-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <div>
+              <h2 id="community-modal-title" class="text-base font-extrabold leading-tight">
+                Contribuisci alla Community
+              </h2>
+              <p class="text-[11px] text-sky-100/85 font-medium">
+                Invio tracce GPX e segnalazioni senza esporre dati personali
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('community-modal')"
+            class="p-2 rounded-xl text-sky-100 hover:text-white hover:bg-seaBright transition touch-manipulation"
+            aria-label="Chiudi finestra"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4 text-sm text-slate-700 leading-relaxed select-text">
+          <p>
+            <strong>Finale Approach</strong> cresce grazie ai climber che condividono i propri file <code>.gpx</code> (registrati dal parcheggio fino alla parete) o segnalano bivi invasi dai rovi, frane, chiusure stagionali o cambiamenti nei parcheggi.
+          </p>
+
+          <div class="p-4 rounded-2xl bg-limestone border border-stoneBorder space-y-2 text-xs text-slate-700">
+            <p class="font-extrabold text-sea uppercase tracking-wider text-[11px]">
+              Come funziona la privacy
+            </p>
+            <p>
+              Tutte le tracce e segnalazioni vengono raccolte tramite un <strong>modulo esterno privato</strong> (es. Tally.so o Google Moduli): nessun indirizzo email o numero di telefono viene mai pubblicato sul sito.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+            <p class="font-extrabold uppercase tracking-wider text-[11px] text-amber-900">
+              Nota per chi gestisce il sito
+            </p>
+            <p>
+              Il modulo di invio non è ancora collegato. Per attivarlo, apri il file <code>index.html</code>, incolla il link del tuo modulo gratuito Tally.so (o Google Moduli) dentro la riga:
+            </p>
+            <code class="block bg-white/90 border border-amber-200 rounded-lg px-2.5 py-1.5 font-mono text-[11px] text-slate-900">
+              const LINK_MODULO_INVIO = "https://tally.so/r/tuo-link";
+            </code>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 bg-limestone border-t border-stoneBorder flex justify-end">
+          <button
+            type="button"
+            onclick="closeModal('community-modal')"
+            class="px-5 py-2.5 rounded-xl bg-sea hover:bg-seaDark text-white text-sm font-bold transition shadow-sm touch-manipulation"
+          >
+            Ho capito
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODALE 2: DISCLAIMER LEGALE COMPLETO (5 SEZIONI)                    -->
+    <!-- =================================================================== -->
+    <div
+      id="disclaimer-modal"
+      class="hidden fixed inset-0 z-[2500] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="disclaimer-title"
+    >
+      <div class="bg-white w-full max-w-xl max-h-[88vh] rounded-3xl shadow-2xl border border-stoneBorder flex flex-col overflow-hidden">
+        <div class="px-6 py-4 bg-sea text-white flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-sky-200 shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <div>
+              <h2 id="disclaimer-title" class="text-base font-extrabold leading-tight">
+                Note Legali &amp; Disclaimer
+              </h2>
+              <p id="disclaimer-subtitle" class="text-[11px] text-sky-100/85 font-medium">
+                Condizioni d’uso delle tracce GPX e delle informazioni
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('disclaimer-modal')"
+            class="p-2 rounded-xl text-sky-100 hover:text-white hover:bg-seaBright transition touch-manipulation"
+            aria-label="Chiudi disclaimer"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="disclaimer-body" class="p-6 overflow-y-auto custom-scroll space-y-3.5 text-sm text-slate-700 leading-relaxed select-text">
+          <!-- Popolato automaticamente nella lingua selezionata -->
+        </div>
+
+        <div class="px-6 py-4 bg-limestone border-t border-stoneBorder flex justify-end shrink-0">
+          <button
+            id="disclaimer-close-btn"
+            type="button"
+            onclick="closeModal('disclaimer-modal')"
+            class="px-5 py-2.5 rounded-xl bg-sea hover:bg-seaDark text-white text-sm font-bold transition shadow-sm touch-manipulation"
+          >
+            Ho capito, chiudi
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification (Messaggi rapidi non invasivi) -->
+    <div
+      id="toast"
+      class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-[3000] opacity-0 -translate-y-3 transition-all duration-300
+             px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 max-w-[92vw]"
+      role="status"
+      aria-live="polite"
+    >
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+      <span id="toast-message">Notifica</span>
+    </div>
+  </div>
+
+  <!-- Leaflet JavaScript -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /* =========================================================================
+       CONFIGURAZIONE RAPIDA (QUI AGGIUNGI FALESIE, TRACCE GPX E FOTO)
+    ========================================================================= */
+    const LINK_MODULO_INVIO = "https://tally.so/r/peO6dB";
+
+    // Le 12 zone ufficiali del Finalese con colore dedicato in legenda e mappa
+    const ZONE = {
+      "Arene Candide (Borgio Verezzi)": { color: "#0284c7" },
+      "Valle Pora (Finalborgo)":        { color: "#0d9488" },
+      "Rocca di Perti":                 { color: "#ea580c" },
+      "Rocca Carpanea":                 { color: "#d97706" },
+      "Valle Aquila":                   { color: "#16a34a" },
+      "Monte Cucco":                    { color: "#4f46e5" },
+      "Valle di Rian Cornei":           { color: "#9333ea" },
+      "Boragni e Valle di Nava":        { color: "#db2777" },
+      "Valle Sciusa e Valle Ponci":     { color: "#e11d48" },
+      "Altopiano Manie":                { color: "#65a30d" },
+      "Capo Noli":                      { color: "#0891b2" },
+      "Boulder":                        { color: "#57534e" }
+    };
+
+    // Elenco falesie (aggiungi qui i nuovi settori copiando un blocco)
+    const FALESIE = [
+      {
+        id: "rocca-di-perti-centrale",
+        nome: "Rocca di Perti — Settore Centrale",
+        zona: "Rocca di Perti",
+        esposizione: "Sud-Ovest",
+        dataVerifica: "Novembre 2026",
+        gpxFile: "tracce/rocca-di-perti-centrale.gpx",
+        foto: "foto/rocca-di-perti-centrale.jpg",
+        parcheggio: "Spiazzo sterrato vicino alla Chiesa di Sant'Eusebio (posti limitati nei weekend, non intralciare la carreggiata).",
+        parcheggioCoords: [44.1972, 8.3278],
+        bivioCritico: {
+          coords: [44.2001, 8.3264],
+          testo: "Al pilone votivo abbandonare la carrareccia principale e prendere la traccia a sinistra nel bosco."
+        },
+        note: "Sentiero su terra battuta con brevi tratti rocciosi; in estate consigliato partire presto per evitare il caldo sulla parete.",
+        tracciaDemo: [
+          [44.1972, 8.3278, 165],
+          [44.1984, 8.3273, 190],
+          [44.2001, 8.3264, 230],
+          [44.2016, 8.3256, 265],
+          [44.2028, 8.3251, 295]
+        ]
+      },
+      {
+        id: "monte-cucco-parete-ovest",
+        nome: "Monte Cucco — Parete Ovest",
+        zona: "Monte Cucco",
+        esposizione: "Ovest",
+        dataVerifica: "Ottobre 2026",
+        gpxFile: "tracce/monte-cucco-parete-ovest.gpx",
+        foto: "foto/monte-cucco-parete-ovest.jpg",
+        parcheggio: "Area sterrata lungo la strada per Feglino / Bricco (rispettare gli accessi ai terreni agricoli).",
+        parcheggioCoords: [44.2125, 8.3282],
+        bivioCritico: {
+          coords: [44.2148, 8.3261],
+          testo: "Scendere sul sentiero segnato con ometto di pietre prima della curva ampia."
+        },
+        note: "Avvicinamento breve nel bosco di lecci; base parete comoda ma leggermente scivolosa dopo le piogge.",
+        tracciaDemo: [
+          [44.2125, 8.3282, 310],
+          [44.2136, 8.3271, 330],
+          [44.2148, 8.3261, 345],
+          [44.2160, 8.3249, 360]
+        ]
+      },
+      {
+        id: "bric-pianarella-est",
+        nome: "Bric Pianarella — Settore Principale",
+        zona: "Valle di Rian Cornei",
+        esposizione: "Sud-Est",
+        dataVerifica: "Novembre 2026",
+        gpxFile: "tracce/bric-pianarella-est.gpx",
+        foto: "foto/bric-pianarella-est.jpg",
+        parcheggio: "Slargo a bordo strada in località Casa del Vacché (parcheggiare ordinatamente a lisca di pesce).",
+        parcheggioCoords: [44.2118, 8.3485],
+        bivioCritico: {
+          coords: [44.2141, 8.3468],
+          testo: "Tenere la destra al bivio con muretto a secco per salire verso la cengia di attacco."
+        },
+        note: "Traccia ripida nell'ultimo tratto sotto parete; prestare attenzione ai sassi smossi se ci sono altre cordate sopra.",
+        tracciaDemo: [
+          [44.2118, 8.3485, 220],
+          [44.2129, 8.3477, 255],
+          [44.2141, 8.3468, 290],
+          [44.2155, 8.3460, 335]
+        ]
+      },
+      {
+        id: "capo-noli-settore-mare",
+        nome: "Capo Noli — Settore Centrale",
+        zona: "Capo Noli",
+        esposizione: "Sud",
+        dataVerifica: "Settembre 2026",
+        gpxFile: "tracce/capo-noli-settore-mare.gpx",
+        foto: "foto/capo-noli-settore-mare.jpg",
+        parcheggio: "Parcheggi lungo la Via Aurelia presso l'ex Hotel Capo Noli (fare massima attenzione all'attraversamento).",
+        parcheggioCoords: [44.1951, 8.4192],
+        bivioCritico: null,
+        note: "Accesso breve ma esposto al vento di mare; verificare sempre le condizioni della roccia e delle soste.",
+        tracciaDemo: [
+          [44.1951, 8.4192, 25],
+          [44.1958, 8.4201, 40],
+          [44.1964, 8.4209, 55]
+        ]
+      },
+      {
+        id: "altopiano-manie-boulder",
+        nome: "Altopiano delle Manie — Settore Massi",
+        zona: "Boulder",
+        esposizione: "Nord",
+        dataVerifica: "Ottobre 2026",
+        gpxFile: "tracce/altopiano-manie-boulder.gpx",
+        foto: "foto/altopiano-manie-boulder.jpg",
+        parcheggio: "Parcheggio pubblico vicino al ristorante / piazza delle Manie.",
+        parcheggioCoords: [44.1912, 8.3821],
+        bivioCritico: null,
+        note: "Percorso pianeggiante su sterrata e sentiero nel bosco, comodo anche con crash pad.",
+        tracciaDemo: [
+          [44.1912, 8.3821, 285],
+          [44.1924, 8.3834, 292],
+          [44.1935, 8.3848, 298]
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       TRADUZIONI MULTILINGUA (IT, EN, DE, FR)
+    ========================================================================= */
+    const I18N = {
+      it: {
+        subtitle: "Tracce GPX & accessi falesie • Finale Ligure",
+        tabList: "Elenco",
+        tabMap: "Mappa",
+        calloutStrong: "Progetto senza scopo di lucro e con fine comunitario.",
+        calloutRest: " Il sito nasce dall’aiuto reciproco tra climber: inviare una traccia GPX, segnalare un problema o un’inesattezza aiuta tutta la community.",
+        submitBtn: "Invia traccia GPX o Segnalazione",
+        searchPlaceholder: "Cerca falesia o zona (es. Perti, Cucco, Boulder)...",
+        zoneLabel: "Zona",
+        allAreasCount: (n) => `Tutte le aree (${n})`,
+        allAreas: "Tutte le aree",
+        expLabel: "Esp.",
+        expShortPrefix: "Esp.",
+        expOptions: { Tutte: "Tutte", Nord: "Nord", Sud: "Sud", Est: "Est", Ovest: "Ovest" },
+        expWords: { Nord: "Nord", Sud: "Sud", Est: "Est", Ovest: "Ovest", "Da verificare": "Da verificare" },
+        verifiedPrefix: "Verificata:",
+        footerDisclaimer: "Note Legali & Disclaimer",
+        layerTopo: "Topo",
+        layerSat: "Satellite",
+        layerOsm: "OSM",
+        noCragsTitle: "Nessuna falesia trovata",
+        noCragsDesc: "Prova a cambiare la zona, l’esposizione o la parola cercata.",
+        resetFilters: "Ripristina tutti i filtri",
+        backToList: "Torna all’elenco",
+        viewOnMap: "Vedi traccia su Mappa",
+        photoSoon: "Foto in arrivo",
+        distance: "Distanza",
+        elevation: "Dislivello",
+        time: "Tempo",
+        sourceGpx: "Calcolato dal file GPX ufficiale",
+        sourceDemo: "Traccia di esempio (carica il file in tracce/ su GitHub)",
+        sourceLoading: "Caricamento traccia...",
+        downloadGpx: "Scarica Traccia GPX",
+        verifyNoteBefore: "Traccia verificata:",
+        verifyNoteAfter: "Verifica sempre le condizioni sul campo.",
+        fullDisclaimer: "Disclaimer completo",
+        openParkingMaps: "Apri Parcheggio in Maps",
+        parkingTitle: "Parcheggio",
+        forkTitle: "Bivio critico",
+        approachNotesTitle: "Note sull’avvicinamento",
+        toastDownloaded: (name) => `Scaricato "${name}.gpx"`,
+        toastDownloadErr: "Impossibile scaricare il file GPX.",
+        toastGpsOff: "GPS Live disattivato.",
+        toastGpsUnsupported: "Il tuo browser non supporta la geolocalizzazione GPS.",
+        toastGpsHttps: "Il GPS Live richiede HTTPS: pubblica il sito su GitHub Pages per attivarlo.",
+        toastGpsSearching: "Ricerca segnale GPS in corso...",
+        toastGpsFound: (m) => `Posizione GPS trovata (±${m} m)`,
+        toastGpsDenied: "Permesso GPS negato. Abilita la localizzazione nelle impostazioni del browser.",
+        toastGpsUnavailable: "Segnale GPS non disponibile. Riprova all’aperto.",
+        disclaimerTitle: "Note Legali & Disclaimer",
+        disclaimerSubtitle: "Condizioni d’uso delle tracce GPX e delle informazioni",
+        disclaimerClose: "Ho capito, chiudi",
+        disclaimerSections: [
+          {
+            title: "1. Natura amatoriale e gratuita",
+            text: "<strong>Finale Approach</strong> è un progetto indipendente, gratuito e puramente amatoriale basato sulla condivisione comunitaria di informazioni logistiche sugli avvicinamenti alle falesie. Non costituisce una guida ufficiale, un servizio professionale di accompagnamento (riservato a Guide Alpine o figure abilitate) né un’attività di gestione o manutenzione della rete sentieristica."
+          },
+          {
+            title: "2. Limiti tecnici del GPS",
+            text: "Le tracce GPX e i waypoint hanno valore <strong>esclusivamente indicativo</strong>. Nei boschi fitti, nei valloni incassati e sotto le pareti calcaree del Finalese il segnale satellitare può subire rimbalzi, perdita di precisione o errori anche di decine di metri. Non fare mai affidamento cieco sul solo dispositivo elettronico."
+          },
+          {
+            title: "3. Variabilità del territorio",
+            text: "La data di verifica riportata su ciascuna scheda indica solo l’ultimo controllo noto. Il territorio naturale cambia continuamente: frane, alberi caduti, crescita di rovi, erosione, chiusure temporanee per nidificazione, ordinanze comunali, modifiche ai parcheggi o proprietà private possono rendere un sentiero impraticabile o vietato senza preavviso."
+          },
+          {
+            title: "4. Autoresponsabilità in ambiente outdoor",
+            text: "L’escursionismo su sentieri impervi e l’arrampicata comportano rischi intrinseci. Chi utilizza questo sito o scarica un file GPX si assume la <strong>piena ed esclusiva responsabilità</strong> della valutazione delle proprie capacità, dell’attrezzatura, del meteo, della segnaletica locale e della propria sicurezza sul campo."
+          },
+          {
+            title: "5. Esclusione di responsabilità",
+            text: "L’autore e i collaboratori declinano ogni responsabilità, nei limiti massimi consentiti dalla legge, per eventuali smarrimenti, infortuni, sanzioni o danni diretti e indiretti a persone o cose derivanti dall’utilizzo o dall’interpretazione delle tracce GPX, delle mappe e delle informazioni pubblicate su questo sito.",
+            highlight: true
+          }
+        ]
+      },
+      en: {
+        subtitle: "GPX tracks & crag approaches • Finale Ligure",
+        tabList: "List",
+        tabMap: "Map",
+        calloutStrong: "Non-profit, community-driven project.",
+        calloutRest: " This site is built through mutual help among climbers: submitting a GPX track or reporting an issue or inaccuracy helps the entire community.",
+        submitBtn: "Submit GPX track or Report",
+        searchPlaceholder: "Search crag or area (e.g. Perti, Cucco, Boulder)...",
+        zoneLabel: "Area",
+        allAreasCount: (n) => `All areas (${n})`,
+        allAreas: "All areas",
+        expLabel: "Aspect",
+        expShortPrefix: "Aspect",
+        expOptions: { Tutte: "All", Nord: "North", Sud: "South", Est: "East", Ovest: "West" },
+        expWords: { Nord: "North", Sud: "South", Est: "East", Ovest: "West", "Da verificare": "To verify" },
+        verifiedPrefix: "Verified:",
+        footerDisclaimer: "Legal Notes & Disclaimer",
+        layerTopo: "Topo",
+        layerSat: "Satellite",
+        layerOsm: "OSM",
+        noCragsTitle: "No crags found",
+        noCragsDesc: "Try changing the area, aspect, or search term.",
+        resetFilters: "Reset all filters",
+        backToList: "Back to list",
+        viewOnMap: "View track on Map",
+        photoSoon: "Photo coming soon",
+        distance: "Distance",
+        elevation: "Elev. gain",
+        time: "Time",
+        sourceGpx: "Calculated from official GPX file",
+        sourceDemo: "Sample track (upload file to tracce/ on GitHub)",
+        sourceLoading: "Loading track...",
+        downloadGpx: "Download GPX Track",
+        verifyNoteBefore: "Track verified:",
+        verifyNoteAfter: "Always check conditions on site.",
+        fullDisclaimer: "Full disclaimer",
+        openParkingMaps: "Open Parking in Maps",
+        parkingTitle: "Parking",
+        forkTitle: "Key junction",
+        approachNotesTitle: "Approach notes",
+        toastDownloaded: (name) => `Downloaded "${name}.gpx"`,
+        toastDownloadErr: "Unable to download the GPX file.",
+        toastGpsOff: "Live GPS disabled.",
+        toastGpsUnsupported: "Your browser does not support GPS geolocation.",
+        toastGpsHttps: "Live GPS requires HTTPS: publish on GitHub Pages to enable it.",
+        toastGpsSearching: "Searching for GPS signal...",
+        toastGpsFound: (m) => `GPS position found (±${m} m)`,
+        toastGpsDenied: "GPS permission denied. Enable location in browser settings.",
+        toastGpsUnavailable: "GPS signal unavailable. Try again outdoors.",
+        disclaimerTitle: "Legal Notes & Disclaimer",
+        disclaimerSubtitle: "Terms of use for GPX tracks and information",
+        disclaimerClose: "Got it, close",
+        disclaimerSections: [
+          {
+            title: "1. Non-profit and amateur nature",
+            text: "<strong>Finale Approach</strong> is an independent, free, and purely amateur project based on community sharing of crag approach logistics. It is not an official guidebook, a professional guiding service, nor a trail maintenance authority."
+          },
+          {
+            title: "2. Technical limits of GPS",
+            text: "GPX tracks and waypoints are <strong>strictly indicative</strong>. In dense woods, steep valleys, and beneath the limestone cliffs of Finale, satellite signals may bounce or lose accuracy by tens of meters. Never rely blindly on electronic devices alone."
+          },
+          {
+            title: "3. Changing terrain conditions",
+            text: "The verification date on each crag only reflects the last known check. Natural terrain changes constantly: landslides, fallen trees, overgrowth, erosion, nesting closures, local regulations, parking changes, or private land boundaries may alter access without notice."
+          },
+          {
+            title: "4. Personal responsibility outdoors",
+            text: "Hiking on rugged trails and rock climbing carry inherent risks. Anyone using this site or downloading a GPX file assumes <strong>full and sole responsibility</strong> for assessing their abilities, gear, weather, local signage, and safety in the field."
+          },
+          {
+            title: "5. Limitation of liability",
+            text: "To the fullest extent permitted by law, the author and contributors disclaim all liability for getting lost, injuries, fines, or any direct or indirect damages arising from the use or interpretation of the GPX tracks, maps, and information on this site.",
+            highlight: true
+          }
+        ]
+      },
+      de: {
+        subtitle: "GPX-Tracks & Zustiege • Finale Ligure",
+        tabList: "Liste",
+        tabMap: "Karte",
+        calloutStrong: "Gemeinnütziges Projekt ohne Gewinnabsicht.",
+        calloutRest: " Diese Seite entsteht durch gegenseitige Hilfe unter Kletterern: Das Einsenden eines GPX-Tracks oder das Melden eines Problems oder Fehlers hilft der gesamten Community.",
+        submitBtn: "GPX-Track senden oder melden",
+        searchPlaceholder: "Klettergebiet oder Sektor suchen (z. B. Perti, Cucco)...",
+        zoneLabel: "Gebiet",
+        allAreasCount: (n) => `Alle Gebiete (${n})`,
+        allAreas: "Alle Gebiete",
+        expLabel: "Ausr.",
+        expShortPrefix: "Ausr.",
+        expOptions: { Tutte: "Alle", Nord: "Nord", Sud: "Süd", Est: "Ost", Ovest: "West" },
+        expWords: { Nord: "Nord", Sud: "Süd", Est: "Ost", Ovest: "West", "Da verificare": "Zu prüfen" },
+        verifiedPrefix: "Geprüft:",
+        footerDisclaimer: "Rechtliches & Haftungsausschluss",
+        layerTopo: "Topo",
+        layerSat: "Satellit",
+        layerOsm: "OSM",
+        noCragsTitle: "Kein Sektor gefunden",
+        noCragsDesc: "Ändere das Gebiet, die Ausrichtung oder den Suchbegriff.",
+        resetFilters: "Alle Filter zurücksetzen",
+        backToList: "Zurück zur Liste",
+        viewOnMap: "Track auf Karte zeigen",
+        photoSoon: "Foto folgt",
+        distance: "Distanz",
+        elevation: "Höhenm.",
+        time: "Gehzeit",
+        sourceGpx: "Aus offizieller GPX-Datei berechnet",
+        sourceDemo: "Beispiel-Track (Datei in tracce/ auf GitHub hochladen)",
+        sourceLoading: "Track wird geladen...",
+        downloadGpx: "GPX-Track herunterladen",
+        verifyNoteBefore: "Track geprüft:",
+        verifyNoteAfter: "Bedingungen vor Ort immer prüfen.",
+        fullDisclaimer: "Vollständiger Hinweis",
+        openParkingMaps: "Parkplatz in Maps öffnen",
+        parkingTitle: "Parkplatz",
+        forkTitle: "Wichtige Abzweigung",
+        approachNotesTitle: "Hinweise zum Zustieg",
+        toastDownloaded: (name) => `"${name}.gpx" heruntergeladen`,
+        toastDownloadErr: "GPX-Datei konnte nicht heruntergeladen werden.",
+        toastGpsOff: "Live-GPS deaktiviert.",
+        toastGpsUnsupported: "Dein Browser unterstützt keine GPS-Ortung.",
+        toastGpsHttps: "Live-GPS erfordert HTTPS (z. B. über GitHub Pages).",
+        toastGpsSearching: "GPS-Signal wird gesucht...",
+        toastGpsFound: (m) => `GPS-Position gefunden (±${m} m)`,
+        toastGpsDenied: "GPS-Zugriff verweigert. Bitte Standort im Browser aktivieren.",
+        toastGpsUnavailable: "GPS-Signal nicht verfügbar. Bitte im Freien erneut versuchen.",
+        disclaimerTitle: "Rechtliches & Haftungsausschluss",
+        disclaimerSubtitle: "Nutzungsbedingungen für GPX-Tracks und Informationen",
+        disclaimerClose: "Verstanden, schließen",
+        disclaimerSections: [
+          {
+            title: "1. Kostenloses Community-Projekt",
+            text: "<strong>Finale Approach</strong> ist ein unabhängiges, kostenloses Amateurprojekt zum gemeinschaftlichen Austausch von Zustiegsinformationen. Es ersetzt weder offizielle Kletterführer noch professionelle Bergführer oder Wegbetreiber."
+          },
+          {
+            title: "2. Technische Grenzen von GPS",
+            text: "GPX-Tracks und Wegpunkte dienen <strong>ausschließlich der Orientierung</strong>. In dichten Wäldern, engen Tälern und unter den Kalkwänden von Finale kann das GPS-Signal erheblich abweichen. Verlasse dich niemals blind auf ein elektronisches Gerät."
+          },
+          {
+            title: "3. Veränderliche Bedingungen im Gelände",
+            text: "Das Prüfdatum gibt nur die letzte bekannte Kontrolle an. Naturwege ändern sich laufend: Erdrutsche, umgestürzte Bäume, Bewuchs, Vogelschutzsperrungen, behördliche Vorschriften oder geänderte Parkmöglichkeiten können jederzeit auftreten."
+          },
+          {
+            title: "4. Eigenverantwortung im Outdoor-Bereich",
+            text: "Wandern auf unwegsamen Pfaden und Klettern bergen Risiken. Jeder Nutzer übernimmt die <strong>volle und alleinige Verantwortung</strong> für die Einschätzung seiner Fähigkeiten, Ausrüstung, Wetterlage und Sicherheit vor Ort."
+          },
+          {
+            title: "5. Haftungsausschluss",
+            text: "Der Autor und alle Mitwirkenden übernehmen im gesetzlich zulässigen Rahmen keinerlei Haftung für Verirren, Unfälle, Bußgelder oder direkte und indirekte Schäden, die aus der Nutzung der GPX-Tracks, Karten und Informationen dieser Website entstehen.",
+            highlight: true
+          }
+        ]
+      },
+      fr: {
+        subtitle: "Traces GPX & accès falaises • Finale Ligure",
+        tabList: "Liste",
+        tabMap: "Carte",
+        calloutStrong: "Projet à but non lucratif et communautaire.",
+        calloutRest: " Ce site repose sur l’entraide entre grimpeurs : envoyer une trace GPX, signaler un problème ou une inexactitude aide toute la communauté.",
+        submitBtn: "Envoyer une trace GPX ou Signaler",
+        searchPlaceholder: "Rechercher une falaise ou zone (ex. Perti, Cucco)...",
+        zoneLabel: "Zone",
+        allAreasCount: (n) => `Toutes les zones (${n})`,
+        allAreas: "Toutes les zones",
+        expLabel: "Expo.",
+        expShortPrefix: "Expo.",
+        expOptions: { Tutte: "Toutes", Nord: "Nord", Sud: "Sud", Est: "Est", Ovest: "Ouest" },
+        expWords: { Nord: "Nord", Sud: "Sud", Est: "Est", Ovest: "Ouest", "Da verificare": "À vérifier" },
+        verifiedPrefix: "Vérifiée :",
+        footerDisclaimer: "Mentions Légales & Avertissement",
+        layerTopo: "Topo",
+        layerSat: "Satellite",
+        layerOsm: "OSM",
+        noCragsTitle: "Aucune falaise trouvée",
+        noCragsDesc: "Essayez de modifier la zone, l’exposition ou votre recherche.",
+        resetFilters: "Réinitialiser les filtres",
+        backToList: "Retour à la liste",
+        viewOnMap: "Voir la trace sur la Carte",
+        photoSoon: "Photo à venir",
+        distance: "Distance",
+        elevation: "Dénivelé",
+        time: "Temps",
+        sourceGpx: "Calculé depuis le fichier GPX officiel",
+        sourceDemo: "Trace d’exemple (ajoutez le fichier dans tracce/ sur GitHub)",
+        sourceLoading: "Chargement de la trace...",
+        downloadGpx: "Télécharger la Trace GPX",
+        verifyNoteBefore: "Trace vérifiée :",
+        verifyNoteAfter: "Vérifiez toujours les conditions sur le terrain.",
+        fullDisclaimer: "Avertissement complet",
+        openParkingMaps: "Ouvrir le Parking dans Maps",
+        parkingTitle: "Parking",
+        forkTitle: "Bifurcation clé",
+        approachNotesTitle: "Notes sur l’approche",
+        toastDownloaded: (name) => `"${name}.gpx" téléchargé`,
+        toastDownloadErr: "Impossible de télécharger le fichier GPX.",
+        toastGpsOff: "GPS Live désactivé.",
+        toastGpsUnsupported: "Votre navigateur ne prend pas en charge la géolocalisation GPS.",
+        toastGpsHttps: "Le GPS Live nécessite HTTPS : publiez le site sur GitHub Pages.",
+        toastGpsSearching: "Recherche du signal GPS en cours...",
+        toastGpsFound: (m) => `Position GPS trouvée (±${m} m)`,
+        toastGpsDenied: "Accès GPS refusé. Activez la localisation dans votre navigateur.",
+        toastGpsUnavailable: "Signal GPS indisponible. Réessayez en extérieur.",
+        disclaimerTitle: "Mentions Légales & Avertissement",
+        disclaimerSubtitle: "Conditions d’utilisation des traces GPX et informations",
+        disclaimerClose: "J’ai compris, fermer",
+        disclaimerSections: [
+          {
+            title: "1. Caractère amateur et gratuit",
+            text: "<strong>Finale Approach</strong> est un projet indépendant, gratuit et purement amateur fondé sur le partage communautaire d’informations logistiques d’accès aux falaises. Il ne constitue ni un topo officiel, ni un service d’encadrement professionnel, ni un organisme de gestion des sentiers."
+          },
+          {
+            title: "2. Limites techniques du GPS",
+            text: "Les traces GPX et points de passage ont une valeur <strong>strictement indicative</strong>. En forêt dense, dans les vallons encaissés et sous les parois calcaires de Finale, le signal satellite peut subir des imprécisions importantes. Ne vous fiez jamais aveuglément à un seul appareil électronique."
+          },
+          {
+            title: "3. Évolution du terrain",
+            text: "La date de vérification indique uniquement le dernier contrôle connu. Le milieu naturel évolue en permanence : éboulements, arbres tombés, végétation, interdictions liées à la nidification, arrêtés municipaux ou modifications de parking peuvent survenir sans préavis."
+          },
+          {
+            title: "4. Responsabilité personnelle en milieu naturel",
+            text: "La marche sur sentier escarpé et l’escalade comportent des risques inhérents. Toute personne utilisant ce site ou téléchargeant un fichier GPX assume l’<strong>entière et exclusive responsabilité</strong> de l’évaluation de ses capacités, de son matériel, de la météo et de sa sécurité."
+          },
+          {
+            title: "5. Exclusion de responsabilité",
+            text: "Dans les limites prévues par la loi, l’auteur et les contributeurs déclinent toute responsabilité en cas d’égarement, d’accident, d’amende ou de dommage direct ou indirect résultant de l’utilisation des traces GPX, cartes et informations publiées sur ce site.",
+            highlight: true
+          }
+        ]
+      }
+    };
+
+    function detectInitialLang() {
+      try {
+        const saved = localStorage.getItem('finale_approach_lang');
+        if (saved && I18N[saved]) return saved;
+      } catch (e) {}
+      const nav = (navigator.language || 'it').slice(0, 2).toLowerCase();
+      return I18N[nav] ? nav : 'it';
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key] !== undefined)
+        ? I18N[state.lang][key]
+        : I18N.it[key];
+    }
+
+    function translateExposureValue(expStr) {
+      if (!expStr) return t('expWords')["Da verificare"];
+      const words = t('expWords');
+      if (words[expStr]) return words[expStr];
+      return expStr
+        .replace(/Nord/gi, words.Nord)
+        .replace(/Sud/gi, words.Sud)
+        .replace(/Est/gi, words.Est)
+        .replace(/Ovest/gi, words.Ovest);
+    }
+
+    /* =========================================================================
+       STATO APPLICAZIONE E RIFERIMENTI DOM
+    ========================================================================= */
+    const state = {
+      lang: detectInitialLang(),
+      selectedZone: 'TUTTE',
+      selectedExposure: 'Tutte',
+      searchQuery: '',
+      selectedCragId: null,
+      loadedTracks: {},
+      activeLayer: 'topo',
+      gpsWatchId: null,
+      userMarker: null,
+      userAccuracyCircle: null,
+      gpsFirstFix: true,
+      legendOpen: false
+    };
+
+    const panelBody = document.getElementById('panel-body');
+    const controlsBar = document.getElementById('controls-bar');
+    const sidebarPane = document.getElementById('sidebar-pane');
+    const mapPane = document.getElementById('map-pane');
+    const mobileTabList = document.getElementById('mobile-tab-list');
+    const mobileTabMap = document.getElementById('mobile-tab-map');
+    const legendToggleBtn = document.getElementById('legend-toggle-btn');
+    const legendContent = document.getElementById('legend-content');
+    const legendChevron = document.getElementById('legend-chevron');
+    const legendSummaryLabel = document.getElementById('legend-summary-label');
+
+    /* =========================================================================
+       INIZIALIZZAZIONE MAPPA LEAFLET & LAYER CARTOGRAFICI
+    ========================================================================= */
+    const map = L.map('map', {
+      center: [44.199, 8.345],
+      zoom: 13,
+      zoomControl: true
+    });
+
+    const tileLayers = {
+      topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)'
+      }),
+      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+      }),
+      osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      })
+    };
+
+    tileLayers.topo.addTo(map);
+
+    const overviewLayerGroup = L.layerGroup().addTo(map);
+    const activeTrackLayerGroup = L.layerGroup().addTo(map);
+
+    /* =========================================================================
+       UTILITÀ UI: TOAST, MODALI, TAB MOBILE, BADGE
+    ========================================================================= */
+    let toastTimer = null;
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastDot = document.getElementById('toast-dot');
+
+      toastMsg.textContent = message;
+      toastDot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+        type === 'error' ? 'bg-red-400' :
+        type === 'success' ? 'bg-emerald-400' :
+        type === 'gps' ? 'bg-blue-400' : 'bg-sky-400'
+      );
+
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3400);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // Chiusura modali con click sullo sfondo o tasto Esc
+    ['community-modal', 'disclaimer-modal'].forEach((modalId) => {
+      const modalEl = document.getElementById(modalId);
+      if (modalEl) {
+        modalEl.addEventListener('click', (e) => {
+          if (e.target === modalEl) closeModal(modalId);
+        });
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal('community-modal');
+        closeModal('disclaimer-modal');
+      }
+    });
+
+    // Pulsante Comunitario (apre Tally in nuova scheda oppure modale info)
+    document.getElementById('submit-community-btn').addEventListener('click', () => {
+      if (LINK_MODULO_INVIO && LINK_MODULO_INVIO.trim() !== '') {
+        window.open(LINK_MODULO_INVIO.trim(), '_blank', 'noopener,noreferrer');
+      } else {
+        openModal('community-modal');
+      }
+    });
+
+    // Pulsante Disclaimer nel footer
+    document.getElementById('open-disclaimer-footer-btn').addEventListener('click', () => {
+      openModal('disclaimer-modal');
+    });
+
+    // Switch Mobile Elenco <-> Mappa
+    function setMobileTab(tab) {
+      if (window.innerWidth >= 768) return;
+
+      if (tab === 'map') {
+        sidebarPane.classList.add('hidden');
+        sidebarPane.classList.remove('flex');
+        mapPane.classList.remove('hidden');
+        mapPane.classList.add('block');
+
+        mobileTabMap.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sea text-white shadow-sm touch-manipulation';
+        mobileTabList.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 touch-manipulation';
+
+        setTimeout(() => map.invalidateSize(), 120);
+      } else {
+        mapPane.classList.add('hidden');
+        mapPane.classList.remove('block');
+        sidebarPane.classList.remove('hidden');
+        sidebarPane.classList.add('flex');
+
+        mobileTabList.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sea text-white shadow-sm touch-manipulation';
+        mobileTabMap.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900 touch-manipulation';
+      }
+    }
+
+    mobileTabList.addEventListener('click', () => setMobileTab('list'));
+    mobileTabMap.addEventListener('click', () => setMobileTab('map'));
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) {
+        sidebarPane.classList.remove('hidden');
+        sidebarPane.classList.add('flex');
+        mapPane.classList.remove('hidden');
+        mapPane.classList.add('block');
+        setTimeout(() => map.invalidateSize(), 120);
+      }
+    });
+
+    // Selettore dropdown Zone
+    legendToggleBtn.addEventListener('click', () => {
+      state.legendOpen = !state.legendOpen;
+      legendContent.classList.toggle('hidden', !state.legendOpen);
+      legendChevron.classList.toggle('rotate-180', state.legendOpen);
+      legendToggleBtn.setAttribute('aria-expanded', String(state.legendOpen));
+    });
+
+    function getZoneColor(zona) {
+      return (ZONE[zona] && ZONE[zona].color) ? ZONE[zona].color : '#0c4a6e';
+    }
+
+    function getExposureBadgeHTML(esposizione) {
+      const exp = translateExposureValue(esposizione);
+      return `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/90 text-[11px] font-bold text-amber-900">
+          <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2"/><path d="M12 20v2"/>
+            <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+            <path d="M2 12h2"/><path d="M20 12h2"/>
+            <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          ${t('expShortPrefix')} ${exp}
+        </span>
+      `;
+    }
+
+    function getVerificationBadgeHTML(dataVerifica) {
+      return `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/90 text-[11px] font-bold text-emerald-800">
+          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          ${t('verifiedPrefix')} ${dataVerifica || 'N/D'}
+        </span>
+      `;
+    }
+
+    function renderDisclaimerModal() {
+      document.getElementById('disclaimer-title').textContent = t('disclaimerTitle');
+      document.getElementById('disclaimer-subtitle').textContent = t('disclaimerSubtitle');
+      document.getElementById('disclaimer-close-btn').textContent = t('disclaimerClose');
+
+      const bodyEl = document.getElementById('disclaimer-body');
+      bodyEl.innerHTML = t('disclaimerSections').map((sec) => `
+        <section class="p-4 rounded-2xl ${sec.highlight ? 'bg-amber-50 border border-amber-200' : 'bg-limestone border border-stoneBorder'}">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider ${sec.highlight ? 'text-amber-900' : 'text-sea'} mb-1.5">
+            ${sec.title}
+          </h3>
+          <p class="text-xs sm:text-sm ${sec.highlight ? 'text-amber-950/90' : 'text-slate-600'}">
+            ${sec.text}
+          </p>
+        </section>
+      `).join('');
+    }
+
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      try {
+        localStorage.setItem('finale_approach_lang', lang);
+      } catch (e) {}
+
+      document.documentElement.lang = lang;
+
+      // Aggiorna testi statici UI
+      document.getElementById('header-subtitle').textContent = t('subtitle');
+      document.getElementById('mobile-tab-list').textContent = t('tabList');
+      document.getElementById('mobile-tab-map').textContent = t('tabMap');
+      document.getElementById('community-callout-text').innerHTML =
+        `<strong class="text-sea">${t('calloutStrong')}</strong>${t('calloutRest')}`;
+      document.getElementById('submit-community-btn-label').textContent = t('submitBtn');
+      document.getElementById('search-input').placeholder = t('searchPlaceholder');
+      document.getElementById('zone-filter-label').textContent = t('zoneLabel');
+      document.getElementById('exposure-filter-label').textContent = t('expLabel');
+      document.getElementById('footer-disclaimer-label').textContent = t('footerDisclaimer');
+
+      // Aggiorna etichette layer mappa
+      const layerLabels = { topo: t('layerTopo'), satellite: t('layerSat'), osm: t('layerOsm') };
+      document.querySelectorAll('.layer-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-layer');
+        if (layerLabels[key]) btn.textContent = layerLabels[key];
+      });
+
+      // Aggiorna stato pulsanti lingua (desktop & mobile)
+      const mobileSelect = document.getElementById('mobile-lang-select');
+      if (mobileSelect) mobileSelect.value = lang;
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-lang') === lang;
+        btn.className = active
+          ? 'lang-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition bg-sea text-white shadow-xs touch-manipulation'
+          : 'lang-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-500 hover:text-slate-900 touch-manipulation';
+      });
+
+      renderDisclaimerModal();
+      renderExposurePills();
+      renderZoneLegend();
+      renderPanel();
+
+      if (state.selectedCragId) {
+        const crag = FALESIE.find((c) => c.id === state.selectedCragId);
+        const trackData = crag ? state.loadedTracks[crag.id] : null;
+        if (crag && trackData) {
+          renderActiveTrackOnMap(crag, trackData);
+        }
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang')));
+    });
+
+    const mobileLangSelect = document.getElementById('mobile-lang-select');
+    if (mobileLangSelect) {
+      mobileLangSelect.addEventListener('change', (e) => setLanguage(e.target.value));
+    }
+
+    /* =========================================================================
+       CALCOLO STATISTICHE E CARICAMENTO GPX ESTERNO (CON FALLBACK DEMO)
+    ========================================================================= */
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeTrackStats(points) {
+      let totalMeters = 0;
+      let elevGain = 0;
+
+      for (let i = 1; i < points.length; i++) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        totalMeters += haversineMeters(prev[0], prev[1], curr[0], curr[1]);
+        if (prev[2] !== undefined && curr[2] !== undefined) {
+          const diff = curr[2] - prev[2];
+          if (diff > 0) elevGain += diff;
+        }
+      }
+
+      const distanceKm = (totalMeters / 1000).toFixed(2);
+      const elevGainM = Math.round(elevGain);
+      // Stima tempo camminata CAI: ~3.5 km/h orizzontale + 350 m/h di dislivello
+      const walkHours = (totalMeters / 3500) + (elevGain / 350);
+      const walkMin = Math.max(3, Math.round(walkHours * 60));
+
+      return { distanceKm, elevGainM, walkMin };
+    }
+
+    function parseGpxXml(xmlText) {
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+      const trkpts = Array.from(xmlDoc.getElementsByTagName('trkpt'));
+      const points = [];
+
+      trkpts.forEach((pt) => {
+        const lat = parseFloat(pt.getAttribute('lat'));
+        const lon = parseFloat(pt.getAttribute('lon'));
+        const eleEl = pt.getElementsByTagName('ele')[0];
+        const ele = eleEl ? parseFloat(eleEl.textContent) : undefined;
+        if (!isNaN(lat) && !isNaN(lon)) {
+          points.push(ele !== undefined && !isNaN(ele) ? [lat, lon, ele] : [lat, lon]);
+        }
+      });
+
+      return points;
+    }
+
+    async function loadTrackForCrag(crag) {
+      if (state.loadedTracks[crag.id]) {
+        return state.loadedTracks[crag.id];
+      }
+
+      // Prova a caricare il file .gpx esterno (es. tracce/rocca-di-perti-centrale.gpx)
+      if (crag.gpxFile && window.location.protocol.startsWith('http')) {
+        try {
+          const response = await fetch(crag.gpxFile);
+          if (response.ok) {
+            const xmlText = await response.text();
+            const points = parseGpxXml(xmlText);
+            if (points.length >= 2) {
+              const stats = computeTrackStats(points);
+              const result = { points, rawXml: xmlText, source: 'gpx', ...stats };
+              state.loadedTracks[crag.id] = result;
+              return result;
+            }
+          }
+        } catch (err) {
+          // Fallback silenzioso alla traccia demo se il file non è ancora presente
+        }
+      }
+
+      const fallbackPoints = (crag.tracciaDemo && crag.tracciaDemo.length >= 2)
+        ? crag.tracciaDemo
+        : [crag.parcheggioCoords, [crag.parcheggioCoords[0] + 0.002, crag.parcheggioCoords[1] + 0.002]];
+
+      const stats = computeTrackStats(fallbackPoints);
+      const fallbackResult = { points: fallbackPoints, rawXml: null, source: 'demo', ...stats };
+      state.loadedTracks[crag.id] = fallbackResult;
+      return fallbackResult;
+    }
+
+    /* =========================================================================
+       FILTRI: ZONE, ESPOSIZIONE, RICERCA
+    ========================================================================= */
+    function matchesExposure(cragExp, filterExp) {
+      if (filterExp === 'Tutte') return true;
+      if (!cragExp) return false;
+      return cragExp.toLowerCase().includes(filterExp.toLowerCase());
+    }
+
+    function getFilteredCrags() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return FALESIE.filter((crag) => {
+        const zoneOk = state.selectedZone === 'TUTTE' || crag.zona === state.selectedZone;
+        const expOk = matchesExposure(crag.esposizione, state.selectedExposure);
+        const queryOk = !q ||
+          crag.nome.toLowerCase().includes(q) ||
+          crag.zona.toLowerCase().includes(q) ||
+          (crag.parcheggio && crag.parcheggio.toLowerCase().includes(q));
+        return zoneOk && expOk && queryOk;
+      });
+    }
+
+    function renderExposurePills() {
+      const container = document.getElementById('exposure-pills');
+      const options = ['Tutte', 'Nord', 'Sud', 'Est', 'Ovest'];
+      const labels = t('expOptions');
+
+      container.innerHTML = options.map((opt) => {
+        const active = state.selectedExposure === opt;
+        return `
+          <button
+            type="button"
+            onclick="setExposureFilter('${opt}')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition touch-manipulation ${
+              active
+                ? 'bg-sea text-white shadow-xs'
+                : 'bg-limestone text-slate-600 border border-stoneBorder hover:bg-slate-100'
+            }"
+          >
+            ${labels[opt] || opt}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setExposureFilter(exp) {
+      state.selectedExposure = exp;
+      renderExposurePills();
+      renderOverviewMarkers();
+      renderPanel();
+      if (!state.selectedCragId) fitVisibleCrags();
+    }
+
+    function setZoneFilter(zona) {
+      state.selectedZone = zona;
+      state.legendOpen = false;
+      legendContent.classList.add('hidden');
+      legendChevron.classList.remove('rotate-180');
+      legendToggleBtn.setAttribute('aria-expanded', 'false');
+
+      renderZoneLegend();
+      renderOverviewMarkers();
+      renderPanel();
+      if (!state.selectedCragId) fitVisibleCrags();
+    }
+
+    function renderZoneLegend() {
+      const zoneNames = Object.keys(ZONE);
+
+      // Aggiorna etichetta compatta sul pulsante dropdown
+      if (state.selectedZone === 'TUTTE') {
+        legendSummaryLabel.innerHTML = t('allAreasCount')(zoneNames.length);
+      } else {
+        const c = getZoneColor(state.selectedZone);
+        legendSummaryLabel.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 truncate">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c}"></span>
+            <span class="truncate">${state.selectedZone}</span>
+          </span>
+        `;
+      }
+
+      const allActive = state.selectedZone === 'TUTTE';
+      let html = `
+        <button
+          type="button"
+          onclick="setZoneFilter('TUTTE')"
+          class="w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 transition touch-manipulation ${
+            allActive ? 'bg-seaSoft text-sea font-bold' : 'text-slate-700 hover:bg-limestone'
+          }"
+        >
+          <span>${t('allAreas')}</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+            allActive ? 'bg-sea text-white' : 'bg-slate-100 text-slate-500'
+          }">${FALESIE.length}</span>
+        </button>
+        <div class="my-1 border-t border-stoneBorder"></div>
+      `;
+
+      zoneNames.forEach((zName) => {
+        const count = FALESIE.filter((c) => c.zona === zName).length;
+        const active = state.selectedZone === zName;
+        const color = ZONE[zName].color;
+
+        html += `
+          <button
+            type="button"
+            onclick="setZoneFilter('${zName.replace(/'/g, "\\'")}')"
+            class="w-full px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 transition touch-manipulation ${
+              active ? 'bg-seaSoft text-sea font-bold' : 'text-slate-700 hover:bg-limestone font-medium'
+            }"
+          >
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="truncate">${zName}</span>
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+              active ? 'bg-sea text-white' : 'bg-slate-100 text-slate-500'
+            }">${count}</span>
+          </button>
+        `;
+      });
+
+      legendContent.innerHTML = html;
+    }
+
+    /* =========================================================================
+       RENDERING MAPPA: MARKER PANORAMICI & TRACCIA ATTIVA
+    ========================================================================= */
+    function renderOverviewMarkers() {
+      overviewLayerGroup.clearLayers();
+      const visibleCrags = getFilteredCrags();
+
+      visibleCrags.forEach((crag) => {
+        const color = getZoneColor(crag.zona);
+        const isSelected = state.selectedCragId === crag.id;
+        const coords = (crag.tracciaDemo && crag.tracciaDemo.length > 0)
+          ? crag.tracciaDemo[crag.tracciaDemo.length - 1]
+          : crag.parcheggioCoords;
+
+        const marker = L.circleMarker([coords[0], coords[1]], {
+          radius: isSelected ? 10 : 8,
+          fillColor: color,
+          color: '#ffffff',
+          weight: isSelected ? 3 : 2.5,
+          opacity: 1,
+          fillOpacity: 0.95
+        });
+
+        marker.bindTooltip(`<strong>${crag.nome}</strong><br/><span style="font-size:11px;color:#475569">${crag.zona}</span>`, {
+          direction: 'top',
+          offset: [0, -8]
+        });
+
+        marker.on('click', () => selectCrag(crag.id));
+        marker.addTo(overviewLayerGroup);
+      });
+    }
+
+    function renderActiveTrackOnMap(crag, trackData) {
+      activeTrackLayerGroup.clearLayers();
+      const zoneColor = getZoneColor(crag.zona);
+      const latLngs = trackData.points.map((p) => [p[0], p[1]]);
+
+      // Contorno bianco sotto la linea per massimo contrasto su Topo e Satellite
+      L.polyline(latLngs, {
+        color: '#ffffff',
+        weight: 8,
+        opacity: 0.85,
+        lineJoin: 'round',
+        lineCap: 'round'
+      }).addTo(activeTrackLayerGroup);
+
+      // Linea principale della traccia
+      const trackLine = L.polyline(latLngs, {
+        color: '#ea580c',
+        weight: 4.5,
+        opacity: 1,
+        lineJoin: 'round',
+        lineCap: 'round'
+      }).addTo(activeTrackLayerGroup);
+
+      // Marker Parcheggio (P blu)
+      const parkingIcon = L.divIcon({
+        className: 'custom-parking-icon',
+        html: `<div style="width:28px;height:28px;border-radius:8px;background:#0369a1;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;">P</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      L.marker(crag.parcheggioCoords, { icon: parkingIcon })
+        .bindPopup(`<div class="text-xs"><strong>${t('parkingTitle')}</strong><br/>${crag.parcheggio}</div>`)
+        .addTo(activeTrackLayerGroup);
+
+      // Marker Bivio Critico (! giallo) se presente
+      if (crag.bivioCritico && crag.bivioCritico.coords) {
+        const bivioIcon = L.divIcon({
+          className: 'custom-bivio-icon',
+          html: `<div style="width:26px;height:26px;border-radius:9999px;background:#facc15;color:#0f172a;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;">!</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+
+        L.marker(crag.bivioCritico.coords, { icon: bivioIcon })
+          .bindPopup(`<div class="text-xs"><strong>${t('forkTitle')}</strong><br/>${crag.bivioCritico.testo}</div>`)
+          .addTo(activeTrackLayerGroup);
+      }
+
+      // Marker Arrivo Falesia
+      const endPt = latLngs[latLngs.length - 1];
+      const cragIcon = L.divIcon({
+        className: 'custom-crag-icon',
+        html: `<div style="width:30px;height:30px;border-radius:9999px;background:${zoneColor};color:#fff;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+        </div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+
+      L.marker(endPt, { icon: cragIcon })
+        .bindPopup(`<div class="text-xs"><strong>${crag.nome}</strong><br/>${t('expShortPrefix')} ${translateExposureValue(crag.esposizione)} • ${t('verifiedPrefix')} ${crag.dataVerifica}</div>`)
+        .addTo(activeTrackLayerGroup);
+
+      map.fitBounds(trackLine.getBounds().pad(0.25), { maxZoom: 16 });
+    }
+
+    function fitVisibleCrags() {
+      const visible = getFilteredCrags();
+      if (visible.length === 0) return;
+
+      const coords = visible.map((c) => {
+        if (c.tracciaDemo && c.tracciaDemo.length > 0) {
+          const last = c.tracciaDemo[c.tracciaDemo.length - 1];
+          return [last[0], last[1]];
+        }
+        return c.parcheggioCoords;
+      });
+
+      const bounds = L.latLngBounds(coords);
+      map.fitBounds(bounds.pad(0.22), { maxZoom: 14 });
+    }
+
+    /* =========================================================================
+       RENDERING PANNELLO LATERALE (ELENCO RAGGRUPPATO O SCHEDA DETTAGLIO)
+    ========================================================================= */
+    function renderPanel() {
+      if (state.selectedCragId) {
+        controlsBar.classList.add('hidden');
+        const crag = FALESIE.find((c) => c.id === state.selectedCragId);
+        if (crag) {
+          renderCragDetail(crag);
+          return;
+        }
+      }
+
+      controlsBar.classList.remove('hidden');
+      const filtered = getFilteredCrags();
+
+      if (filtered.length === 0) {
+        panelBody.innerHTML = `
+          <div class="p-6 rounded-2xl bg-white border border-stoneBorder text-center space-y-3">
+            <p class="text-sm font-bold text-slate-800">${t('noCragsTitle')}</p>
+            <p class="text-xs text-slate-500">${t('noCragsDesc')}</p>
+            <button
+              type="button"
+              onclick="resetAllFilters()"
+              class="px-4 py-2 rounded-xl bg-sea text-white text-xs font-bold hover:bg-seaDark transition touch-manipulation"
+            >
+              ${t('resetFilters')}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // Raggruppamento per zona rispettando l'ordine ufficiale delle 12 zone
+      const grouped = {};
+      Object.keys(ZONE).forEach((z) => { grouped[z] = []; });
+      filtered.forEach((crag) => {
+        if (!grouped[crag.zona]) grouped[crag.zona] = [];
+        grouped[crag.zona].push(crag);
+      });
+
+      let html = '';
+      Object.entries(grouped).forEach(([zoneName, crags]) => {
+        if (crags.length === 0) return;
+        const zoneColor = getZoneColor(zoneName);
+
+        html += `
+          <section class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${zoneColor}"></span>
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 truncate">${zoneName}</h2>
+              </div>
+              <span class="text-[11px] font-bold text-slate-400 shrink-0">${crags.length}</span>
+            </div>
+
+            <div class="space-y-2">
+              ${crags.map((crag) => `
+                <button
+                  type="button"
+                  onclick="selectCrag('${crag.id}')"
+                  class="w-full text-left p-3.5 rounded-2xl bg-white hover:bg-seaSoft/50 border border-stoneBorder hover:border-seaBright/40 shadow-xs transition group touch-manipulation"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-sm font-bold text-slate-900 group-hover:text-sea leading-snug">
+                      ${crag.nome}
+                    </h3>
+                    <svg class="w-4 h-4 text-slate-300 group-hover:text-sea shrink-0 mt-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                  </div>
+                  <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    ${getExposureBadgeHTML(crag.esposizione)}
+                    ${getVerificationBadgeHTML(crag.dataVerifica)}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      });
+
+      panelBody.innerHTML = html;
+    }
+
+    function renderCragDetail(crag) {
+      const zoneColor = getZoneColor(crag.zona);
+      const trackData = state.loadedTracks[crag.id];
+      const isLoading = !trackData;
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${crag.parcheggioCoords[0]},${crag.parcheggioCoords[1]}`;
+
+      const distLabel = isLoading ? '...' : `${trackData.distanceKm} km`;
+      const elevLabel = isLoading ? '...' : `+${trackData.elevGainM} m`;
+      const timeLabel = isLoading ? '...' : `~${trackData.walkMin} min`;
+      const sourceNote = trackData
+        ? (trackData.source === 'gpx'
+            ? t('sourceGpx')
+            : t('sourceDemo'))
+        : t('sourceLoading');
+
+      // Blocco foto falesia (mostrato se il campo crag.foto è valorizzato, con fallback pulito finché non carichi l'immagine su GitHub)
+      const fallbackPhotoUrl = `https://placehold.co/800x450/e2e8f0/475569?text=${encodeURIComponent(crag.nome + ' — ' + t('photoSoon'))}`;
+      const photoBlockHTML = crag.foto ? `
+        <div class="relative w-full aspect-[16/9] bg-slate-100 overflow-hidden border-b border-stoneBorder">
+          <img
+            src="${crag.foto}"
+            alt="${crag.nome}"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='${fallbackPhotoUrl}';"
+            class="w-full h-full object-cover"
+          />
+        </div>
+      ` : '';
+
+      panelBody.innerHTML = `
+        <div class="space-y-4 pb-6">
+          <!-- Navigazione superiore: Torna all'elenco + Vedi su mappa (mobile) -->
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="deselectCrag()"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea transition py-2 px-2.5 -ml-2 rounded-xl hover:bg-white touch-manipulation"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              ${t('backToList')}
+            </button>
+
+            <button
+              type="button"
+              onclick="setMobileTab('map')"
+              class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sea text-white text-xs font-bold shadow-sm touch-manipulation"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+              </svg>
+              ${t('viewOnMap')}
+            </button>
+          </div>
+
+          <!-- Intestazione Falesia con Foto + Badge Zona, Esposizione, Verifica -->
+          <div class="rounded-2xl bg-white border border-stoneBorder shadow-xs overflow-hidden">
+            ${photoBlockHTML}
+            <div class="p-4">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${zoneColor}"></span>
+                <span>${crag.zona}</span>
+              </div>
+              <h2 class="text-xl font-extrabold text-slate-900 leading-tight mt-1.5">
+                ${crag.nome}
+              </h2>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                ${getExposureBadgeHTML(crag.esposizione)}
+                ${getVerificationBadgeHTML(crag.dataVerifica)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Metriche Avvicinamento -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-2xl bg-white border border-stoneBorder text-center shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">${t('distance')}</div>
+              <div class="text-base font-extrabold text-sea mt-0.5 tabular-nums">${distLabel}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-stoneBorder text-center shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">${t('elevation')}</div>
+              <div class="text-base font-extrabold text-sea mt-0.5 tabular-nums">${elevLabel}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-stoneBorder text-center shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">${t('time')}</div>
+              <div class="text-base font-extrabold text-sea mt-0.5 tabular-nums">${timeLabel}</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center -mt-2">${sourceNote}</p>
+
+          <!-- Pulsanti Azione: Scarica GPX + Parcheggio in Maps -->
+          <div class="space-y-2.5">
+            <button
+              type="button"
+              onclick="downloadGPX('${crag.id}')"
+              class="w-full py-3.5 px-4 rounded-2xl bg-terracotta hover:bg-terracottaHover active:scale-[0.99]
+                     text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition touch-manipulation"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              ${t('downloadGpx')}
+            </button>
+
+            <!-- Nota sintetica di responsabilità -->
+            <p class="text-[11px] text-slate-500 text-center leading-snug px-2">
+              ${t('verifyNoteBefore')} <strong>${crag.dataVerifica}</strong>. ${t('verifyNoteAfter')}
+              <button
+                type="button"
+                onclick="openModal('disclaimer-modal')"
+                class="font-bold text-sea underline decoration-seaBright/60 underline-offset-2 hover:text-terracotta transition ml-0.5"
+              >
+                ${t('fullDisclaimer')}
+              </button>
+            </p>
+
+            <a
+              href="${mapsUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-3.5 px-4 rounded-2xl bg-sea hover:bg-seaDark active:scale-[0.99]
+                     text-white font-bold text-sm flex items-center justify-center gap-2 transition touch-manipulation"
+            >
+              <svg class="w-4 h-4 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+              </svg>
+              ${t('openParkingMaps')}
+            </a>
+          </div>
+
+          <!-- Box Parcheggio -->
+          <div class="p-4 rounded-2xl bg-seaSoft/75 border border-sky-200/80">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-seaBright text-white text-xs font-extrabold flex items-center justify-center shrink-0">P</span>
+              <h3 class="text-sm font-bold text-slate-900">${t('parkingTitle')}</h3>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${crag.parcheggio}</p>
+          </div>
+
+          <!-- Box Bivio Critico (solo se definito) -->
+          ${crag.bivioCritico ? `
+            <div class="p-4 rounded-2xl bg-amber-50/85 border border-amber-200">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="w-6 h-6 rounded-full bg-yellow-400 text-slate-900 text-xs font-black flex items-center justify-center shrink-0">!</span>
+                <h3 class="text-sm font-bold text-slate-900">${t('forkTitle')}</h3>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">${crag.bivioCritico.testo}</p>
+            </div>
+          ` : ''}
+
+          <!-- Note sul sentiero -->
+          <div class="p-4 rounded-2xl bg-white border border-stoneBorder">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              ${t('approachNotesTitle')}
+            </h3>
+            <p class="text-xs text-slate-700 leading-relaxed">${crag.note}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    async function selectCrag(id) {
+      const crag = FALESIE.find((c) => c.id === id);
+      if (!crag) return;
+
+      state.selectedCragId = id;
+      renderOverviewMarkers();
+      renderPanel();
+
+      const trackData = await loadTrackForCrag(crag);
+      if (state.selectedCragId === id) {
+        renderActiveTrackOnMap(crag, trackData);
+        renderCragDetail(crag);
+      }
+    }
+
+    function deselectCrag() {
+      state.selectedCragId = null;
+      activeTrackLayerGroup.clearLayers();
+      renderOverviewMarkers();
+      renderPanel();
+      fitVisibleCrags();
+    }
+
+    function resetAllFilters() {
+      state.selectedZone = 'TUTTE';
+      state.selectedExposure = 'Tutte';
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderExposurePills();
+      renderZoneLegend();
+      renderOverviewMarkers();
+      renderPanel();
+      fitVisibleCrags();
+    }
+
+    /* =========================================================================
+       DOWNLOAD GPX (ESTERNO SE PRESENTE, ALTRIMENTI GENERATO CON METADATI)
+    ========================================================================= */
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    async function downloadGPX(cragId) {
+      const crag = FALESIE.find((c) => c.id === cragId);
+      if (!crag) return;
+
+      try {
+        const trackData = await loadTrackForCrag(crag);
+        let gpxContent = trackData.rawXml;
+
+        if (!gpxContent) {
+          const gpxDesc = `Zona: ${crag.zona} | Esposizione: ${crag.esposizione} | Verificata: ${crag.dataVerifica}. Traccia amatoriale indicativa (Finale Approach).`;
+          const trkpts = trackData.points.map((pt) => {
+            const eleTag = pt[2] !== undefined ? `<ele>${pt[2]}</ele>` : '';
+            return `      <trkpt lat="${pt[0]}" lon="${pt[1]}">${eleTag}</trkpt>`;
+          }).join('\n');
+
+          const bivioWpt = crag.bivioCritico && crag.bivioCritico.coords ? `
+  <wpt lat="${crag.bivioCritico.coords[0]}" lon="${crag.bivioCritico.coords[1]}">
+    <name>! Bivio critico</name>
+    <desc>${escapeXml(crag.bivioCritico.testo)}</desc>
+  </wpt>` : '';
+
+          const lastPt = trackData.points[trackData.points.length - 1];
+
+          gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Finale Approach (Community)" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${escapeXml(crag.nome)}</name>
+    <desc>${escapeXml(gpxDesc)}</desc>
+  </metadata>
+  <wpt lat="${crag.parcheggioCoords[0]}" lon="${crag.parcheggioCoords[1]}">
+    <name>P - Parcheggio ${escapeXml(crag.nome)}</name>
+    <desc>${escapeXml(crag.parcheggio)}</desc>
+  </wpt>${bivioWpt}
+  <wpt lat="${lastPt[0]}" lon="${lastPt[1]}">
+    <name>Falesia - ${escapeXml(crag.nome)}</name>
+    <desc>${escapeXml('Esposizione: ' + crag.esposizione + ' | Verificata: ' + crag.dataVerifica)}</desc>
+  </wpt>
+  <trk>
+    <name>${escapeXml(crag.nome)}</name>
+    <desc>${escapeXml(gpxDesc)}</desc>
+    <trkseg>
+${trkpts}
+    </trkseg>
+  </trk>
+</gpx>`;
+        }
+
+        const blob = new Blob([gpxContent], { type: 'application/gpx+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${crag.id}.gpx`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast(t('toastDownloaded')(crag.id), 'success');
+      } catch (err) {
+        console.error('Errore download GPX:', err);
+        showToast(t('toastDownloadErr'), 'error');
+      }
+    }
+
+    /* =========================================================================
+       GPS LIVE CON CONTROLLO HTTPS
+    ========================================================================= */
+    const gpsBtn = document.getElementById('gps-btn');
+
+    function stopGPS(silent = false) {
+      if (state.gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(state.gpsWatchId);
+        state.gpsWatchId = null;
+      }
+      if (state.userMarker) {
+        map.removeLayer(state.userMarker);
+        state.userMarker = null;
+      }
+      if (state.userAccuracyCircle) {
+        map.removeLayer(state.userAccuracyCircle);
+        state.userAccuracyCircle = null;
+      }
+      gpsBtn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+      gpsBtn.classList.add('bg-white', 'text-sea', 'border-stoneBorder');
+      if (!silent) showToast(t('toastGpsOff'));
+    }
+
+    gpsBtn.addEventListener('click', () => {
+      if (state.gpsWatchId !== null) {
+        stopGPS();
+        return;
+      }
+
+      if (!('geolocation' in navigator)) {
+        showToast(t('toastGpsUnsupported'), 'error');
+        return;
+      }
+
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        showToast(t('toastGpsHttps'), 'error');
+        return;
+      }
+
+      state.gpsFirstFix = true;
+      gpsBtn.classList.remove('bg-white', 'text-sea', 'border-stoneBorder');
+      gpsBtn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+      showToast(t('toastGpsSearching'), 'gps');
+
+      state.gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const latLng = [latitude, longitude];
+
+          if (!state.userMarker) {
+            state.userMarker = L.marker(latLng, {
+              icon: L.divIcon({
+                className: 'custom-gps-icon',
+                html: '<div class="gps-pulse"></div>',
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+              }),
+              zIndexOffset: 1000
+            }).addTo(map);
+
+            state.userAccuracyCircle = L.circle(latLng, {
+              radius: Math.min(accuracy, 160),
+              color: '#2563eb',
+              fillColor: '#3b82f6',
+              fillOpacity: 0.14,
+              weight: 1.5
+            }).addTo(map);
+          } else {
+            state.userMarker.setLatLng(latLng);
+            state.userAccuracyCircle.setLatLng(latLng);
+            state.userAccuracyCircle.setRadius(Math.min(accuracy, 160));
+          }
+
+          if (state.gpsFirstFix) {
+            state.gpsFirstFix = false;
+            map.flyTo(latLng, 16, { duration: 1.1 });
+            showToast(t('toastGpsFound')(Math.round(accuracy)), 'gps');
+          }
+        },
+        (err) => {
+          stopGPS(true);
+          if (err.code === err.PERMISSION_DENIED) {
+            showToast(t('toastGpsDenied'), 'error');
+          } else {
+            showToast(t('toastGpsUnavailable'), 'error');
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    });
+
+    /* =========================================================================
+       CONTROLLI LAYER MAPPA & BARRA DI RICERCA
+    ========================================================================= */
+    document.querySelectorAll('.layer-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const layerKey = btn.getAttribute('data-layer');
+        if (!tileLayers[layerKey] || state.activeLayer === layerKey) return;
+
+        map.removeLayer(tileLayers[state.activeLayer]);
+        tileLayers[layerKey].addTo(map);
+        state.activeLayer = layerKey;
+
+        document.querySelectorAll('.layer-btn').forEach((b) => {
+          const isCurrent = b.getAttribute('data-layer') === layerKey;
+          b.className = isCurrent
+            ? 'layer-btn px-3 py-2 rounded-xl text-xs font-bold transition bg-sea text-white shadow-sm touch-manipulation'
+            : 'layer-btn px-3 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-limestone touch-manipulation';
+        });
+      });
+    });
+
+    document.getElementById('reset-view-btn').addEventListener('click', () => {
+      if (state.selectedCragId) {
+        const crag = FALESIE.find((c) => c.id === state.selectedCragId);
+        const trackData = crag ? state.loadedTracks[crag.id] : null;
+        if (crag && trackData) {
+          renderActiveTrackOnMap(crag, trackData);
+          return;
+        }
+      }
+      fitVisibleCrags();
+    });
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+      renderOverviewMarkers();
+      renderPanel();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderOverviewMarkers();
+      renderPanel();
+      searchInput.focus();
+    });
+
+    /* =========================================================================
+       AVVIO INIZIALE DELL'APPLICAZIONE
+    ========================================================================= */
+    setLanguage(state.lang);
+    renderOverviewMarkers();
+    fitVisibleCrags();
+    if (window.innerWidth < 768) {
+      setMobileTab('list');
+    }
+  </script>
+</body>
+</html>
