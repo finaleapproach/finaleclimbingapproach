@@ -1204,22 +1204,71 @@
       zoomControl: true
     });
 
+    // Nitidezza extra per schermi Retina (iPhone / iPad)
+    const retinaStyle = document.createElement("style");
+    retinaStyle.textContent = ".leaflet-tile-container img { image-rendering: -webkit-optimize-contrast; }";
+    document.head.appendChild(retinaStyle);
+
+    // Layer cartografici ad alta definizione con supporto schermi Retina (@2x)
+    const reliefLayerHD = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      detectRetina: true,
+      attribution: "Tiles &copy; Esri &mdash; OpenStreetMap contributors"
+    });
+
     const tileLayers = {
-      topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-        maxZoom: 17,
-        attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)'
+      topo: L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", {
+        maxNativeZoom: 19,
+        maxZoom: 20,
+        detectRetina: true,
+        attribution: '&copy; OpenStreetMap contributors | Style: CyclOSM HD'
       }),
-      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19,
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
-      }),
-      osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors'
+      relief: reliefLayerHD,
+      osm: reliefLayerHD,
+      satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxNativeZoom: 18,
+        maxZoom: 20,
+        detectRetina: true,
+        attribution: "Tiles &copy; Esri"
       })
     };
 
+    // Sovrapposizione opzionale sentieri escursionistici ufficiali (CAI / FIE)
+    const hikingTrailsLayer = L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png", {
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      detectRetina: true,
+      opacity: 0.85,
+      attribution: '&copy; Waymarked Trails'
+    });
+
     tileLayers.topo.addTo(map);
+
+    map.on("layeradd", function (e) {
+      if (state.trailsOverlayActive && e.layer !== hikingTrailsLayer && typeof hikingTrailsLayer.bringToFront === "function") {
+        hikingTrailsLayer.bringToFront();
+      }
+    });
+
+    const trailsOverlayBtn = document.getElementById("trails-overlay-btn");
+    if (trailsOverlayBtn && !trailsOverlayBtn.dataset.bound) {
+      trailsOverlayBtn.dataset.bound = "true";
+      trailsOverlayBtn.addEventListener("click", function () {
+        state.trailsOverlayActive = !state.trailsOverlayActive;
+        trailsOverlayBtn.setAttribute("aria-pressed", String(state.trailsOverlayActive));
+        if (state.trailsOverlayActive) {
+          hikingTrailsLayer.addTo(map);
+          hikingTrailsLayer.bringToFront();
+          trailsOverlayBtn.classList.remove("bg-white/95", "text-slate-700", "border-stoneBorder");
+          trailsOverlayBtn.classList.add("bg-rose-600", "text-white", "border-rose-600");
+        } else {
+          map.removeLayer(hikingTrailsLayer);
+          trailsOverlayBtn.classList.remove("bg-rose-600", "text-white", "border-rose-600");
+          trailsOverlayBtn.classList.add("bg-white/95", "text-slate-700", "border-stoneBorder");
+        }
+      });
+    }
 
     const overviewLayerGroup = L.layerGroup().addTo(map);
     const activeTrackLayerGroup = L.layerGroup().addTo(map);
