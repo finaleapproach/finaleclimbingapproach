@@ -2296,5 +2296,67 @@ ${trkpts}
       setMobileTab('list');
     }
   </script>
+  <script>
+    (function () {
+      function attivaScorrimentoUnico() {
+        const panelBody = document.getElementById("panel-body");
+        if (!panelBody || document.getElementById("unified-sidebar-scroll")) return;
+
+        const sidebar = panelBody.parentElement;
+        if (!sidebar) return;
+
+        const scrollBox = document.createElement("div");
+        scrollBox.id = "unified-sidebar-scroll";
+        scrollBox.style.cssText =
+          "flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;";
+
+        const header = sidebar.querySelector("header");
+        const controlsBar = document.getElementById("controls-bar");
+
+        let topHeader = header;
+        while (topHeader && topHeader.parentElement && topHeader.parentElement !== sidebar) {
+          topHeader = topHeader.parentElement;
+        }
+
+        let topControls = controlsBar;
+        while (topControls && topControls.parentElement && topControls.parentElement !== sidebar) {
+          topControls = topControls.parentElement;
+        }
+
+        const firstEl =
+          (topHeader && topHeader.parentElement === sidebar ? topHeader : null) ||
+          (topControls && topControls.parentElement === sidebar ? topControls : null) ||
+          panelBody;
+
+        sidebar.insertBefore(scrollBox, firstEl);
+
+        if (topHeader && topHeader.parentElement === sidebar && topHeader !== panelBody) {
+          scrollBox.appendChild(topHeader);
+        }
+        if (topControls && topControls.parentElement === sidebar && topControls !== panelBody) {
+          scrollBox.appendChild(topControls);
+        }
+        scrollBox.appendChild(panelBody);
+
+        panelBody.classList.remove("flex-1", "overflow-y-auto");
+        panelBody.style.overflowY = "visible";
+        panelBody.style.flex = "none";
+
+        panelBody.addEventListener("click", function (e) {
+          if (e.target.closest(".crag-card") || e.target.closest("#back-to-list-btn")) {
+            setTimeout(function () {
+              scrollBox.scrollTop = 0;
+            }, 30);
+          }
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", attivaScorrimentoUnico);
+      } else {
+        attivaScorrimentoUnico();
+      }
+    })();
+  </script>
 </body>
 </html>
