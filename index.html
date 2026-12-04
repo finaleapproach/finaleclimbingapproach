@@ -2298,63 +2298,78 @@ ${trkpts}
   </script>
   <script>
     (function () {
-      function attivaScorrimentoUnico() {
-        const panelBody = document.getElementById("panel-body");
-        if (!panelBody || document.getElementById("unified-sidebar-scroll")) return;
+      function attivaScorrimentoUnicoSafari() {
+        // Sblocca lo scorrimento touch interno su Safari iPadOS/iOS
+        document.documentElement.style.overscrollBehavior = "auto";
+        document.body.style.overscrollBehavior = "auto";
 
-        const sidebar = panelBody.parentElement;
-        if (!sidebar) return;
+        var aside = document.querySelector("aside");
+        if (!aside || document.getElementById("unified-sidebar-scroll")) return;
 
-        const scrollBox = document.createElement("div");
+        // Adatta l'altezza alla barra dinamica di Safari su iPad/iPhone
+        if (aside.parentElement && CSS && CSS.supports && CSS.supports("height", "100dvh")) {
+          aside.parentElement.style.height = "100dvh";
+        }
+        aside.style.minHeight = "0";
+        aside.style.maxHeight = "100%";
+
+        var children = Array.prototype.slice.call(aside.children);
+        var footer = null;
+        var itemsToMove = [];
+
+        for (var i = 0; i < children.length; i++) {
+          if (children[i].tagName === "FOOTER") {
+            footer = children[i];
+          } else {
+            itemsToMove.push(children[i]);
+          }
+        }
+
+        if (itemsToMove.length === 0) return;
+
+        var scrollBox = document.createElement("div");
         scrollBox.id = "unified-sidebar-scroll";
         scrollBox.style.cssText =
-          "flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;";
+          "flex: 1 1 0%; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y;";
 
-        const header = sidebar.querySelector("header");
-        const controlsBar = document.getElementById("controls-bar");
-
-        let topHeader = header;
-        while (topHeader && topHeader.parentElement && topHeader.parentElement !== sidebar) {
-          topHeader = topHeader.parentElement;
+        if (footer) {
+          aside.insertBefore(scrollBox, footer);
+        } else {
+          aside.appendChild(scrollBox);
         }
 
-        let topControls = controlsBar;
-        while (topControls && topControls.parentElement && topControls.parentElement !== sidebar) {
-          topControls = topControls.parentElement;
+        for (var j = 0; j < itemsToMove.length; j++) {
+          var el = itemsToMove[j];
+          el.classList.remove("overflow-y-auto", "flex-1", "h-full");
+          el.style.overflowY = "visible";
+          el.style.flex = "none";
+          el.style.height = "auto";
+          scrollBox.appendChild(el);
         }
 
-        const firstEl =
-          (topHeader && topHeader.parentElement === sidebar ? topHeader : null) ||
-          (topControls && topControls.parentElement === sidebar ? topControls : null) ||
-          panelBody;
-
-        sidebar.insertBefore(scrollBox, firstEl);
-
-        if (topHeader && topHeader.parentElement === sidebar && topHeader !== panelBody) {
-          scrollBox.appendChild(topHeader);
-        }
-        if (topControls && topControls.parentElement === sidebar && topControls !== panelBody) {
-          scrollBox.appendChild(topControls);
-        }
-        scrollBox.appendChild(panelBody);
-
-        panelBody.classList.remove("flex-1", "overflow-y-auto");
-        panelBody.style.overflowY = "visible";
-        panelBody.style.flex = "none";
-
-        panelBody.addEventListener("click", function (e) {
-          if (e.target.closest(".crag-card") || e.target.closest("#back-to-list-btn")) {
+        scrollBox.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn) return;
+          var txt = (btn.textContent || "").toLowerCase();
+          if (
+            btn.hasAttribute("data-crag-id") ||
+            btn.classList.contains("crag-card") ||
+            txt.indexOf("elenco") !== -1 ||
+            txt.indexOf("list") !== -1 ||
+            txt.indexOf("liste") !== -1 ||
+            txt.indexOf("retour") !== -1
+          ) {
             setTimeout(function () {
               scrollBox.scrollTop = 0;
-            }, 30);
+            }, 40);
           }
         });
       }
 
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", attivaScorrimentoUnico);
+        document.addEventListener("DOMContentLoaded", attivaScorrimentoUnicoSafari);
       } else {
-        attivaScorrimentoUnico();
+        attivaScorrimentoUnicoSafari();
       }
     })();
   </script>
