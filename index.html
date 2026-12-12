@@ -2456,298 +2456,6 @@ ${trkpts}
 
   <script>
 <!-- ===================================================================== -->
-  <!-- AGGIORNAMENTO: Elenco compatto + Scheda falesia (foto in alto) + Zoom GPS -->
-  <!-- ===================================================================== -->
-  <script>
-    (function () {
-      function tr(key, fallback) {
-        if (typeof t === "function") {
-          var val = t(key);
-          if (val && val !== key) return val;
-        }
-        return fallback;
-      }
-
-      // 1. Zoom automatico sulla traccia della falesia selezionata
-      window.focusMapOnSelectedCrag = function (extraUserLatLng) {
-        if (typeof map === "undefined" || !state || !state.selectedId) return;
-        map.invalidateSize({ animate: false });
-        var size = map.getSize();
-        if (!size || size.x === 0 || size.y === 0) return;
-
-        var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-        if (!crag) return;
-
-        var points = [crag.parcheggioCoords];
-        if (state.gpxCache && state.gpxCache[crag.id] && state.gpxCache[crag.id].points.length > 1) {
-          points = [crag.parcheggioCoords].concat(
-            state.gpxCache[crag.id].points.map(function (p) { return [p[0], p[1]]; })
-          );
-        }
-        if (crag.bivioCritico && crag.bivioCritico.coords) {
-          points.push(crag.bivioCritico.coords);
-        }
-
-        if (extraUserLatLng && typeof haversineMeters === "function") {
-          var distMeters = haversineMeters(
-            extraUserLatLng[0],
-            extraUserLatLng[1],
-            crag.parcheggioCoords[0],
-            crag.parcheggioCoords[1]
-          );
-          if (distMeters <= 15000) {
-            points.push(extraUserLatLng);
-            map.fitBounds(L.latLngBounds(points), { padding: [55, 55], maxZoom: 17 });
-            return;
-          } else if (typeof showToast === "function") {
-            var distKm = (distMeters / 1000).toFixed(0);
-            showToast("GPS attivo • Sei a " + distKm + " km: mappa centrata sulla traccia");
-          }
-        }
-
-        if (points.length > 1) {
-          map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 16 });
-        } else {
-          map.setView(crag.parcheggioCoords, 16);
-        }
-      };
-
-      // 2. Aggiorna elenco (senza descrizioni) e nuova scheda singola falesia (con foto in alto)
-      var origRenderSidebar = typeof renderSidebar === "function" ? renderSidebar : null;
-
-      window.renderSidebar = async function () {
-        var panelBody = document.getElementById("panel-body");
-        var controlsBar = document.getElementById("controls-bar");
-        var communityCard =
-          document.getElementById("fa-community-bottom-card") ||
-          document.getElementById("community-bottom-card");
-
-        // Se NON è selezionata nessuna falesia: mostra elenco pulito senza descrizioni
-        if (!state || !state.selectedId) {
-          if (controlsBar) controlsBar.classList.remove("hidden");
-          if (communityCard) communityCard.style.display = "block";
-          if (origRenderSidebar) origRenderSidebar();
-          if (panelBody) {
-            panelBody.querySelectorAll(".crag-card p").forEach(function (p) {
-              p.remove();
-            });
-          }
-          return;
-        }
-
-        // Se È selezionata una falesia: mostra la nuova scheda dettagliata con foto in alto
-        var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-        if (!crag || !panelBody) return;
-
-        if (controlsBar) controlsBar.classList.add("hidden");
-        if (communityCard) communityCard.style.display = "none";
-
-        var color = (typeof ZONE_COLORS !== "undefined" && ZONE_COLORS[crag.zona]) || "#0c4a6e";
-        var trackData = typeof loadCragTrack === "function"
-          ? await loadCragTrack(crag)
-          : { points: [], isOfficialGpx: false };
-        var metrics = typeof computeTrackMetrics === "function"
-          ? computeTrackMetrics(trackData.points)
-          : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
-        var isVerified = crag.dataVerifica && crag.dataVerifica.toLowerCase().indexOf("verificare") === -1;
-
-        var navUrl =
-          "https://www.google.com/maps/dir/?api=1&destination=" +
-          crag.parcheggioCoords[0] + "," + crag.parcheggioCoords[1] + "&travelmode=driving";
-
-        var photoPlaceholder =
-          '<div class="bg-limestone border-b border-stoneBorder px-4 py-3 flex items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-2 text-slate-500 min-w-0">' +
-              '<svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
-                '<circle cx="12" cy="13" r="4"/>' +
-              '</svg>' +
-              '<span class="text-[11px] font-medium truncate">' + tr("photoSectionTitle", "Spazio foto parete / accesso") + '</span>' +
-            '</div>' +
-            '<button type="button" class="photo-contribute-btn text-[11px] font-extrabold text-sea hover:underline shrink-0 touch-manipulation">' +
-              '+ ' + tr("photoSendAction", "Invia foto") +
-            '</button>' +
-          '</div>';
-
-        var topPhotoHtml = crag.foto
-          ? '<div>' +
-              '<img src="' + encodeURI(crag.foto) + '" alt="' + crag.nome + '" ' +
-              'onerror="this.classList.add(\'hidden\'); this.nextElementSibling.classList.remove(\'hidden\');" ' +
-              'class="w-full h-48 object-cover border-b border-stoneBorder" />' +
-              '<div class="hidden">' + photoPlaceholder + '</div>' +
-            '</div>'
-          : photoPlaceholder;
-
-        panelBody.innerHTML =
-          '<div class="space-y-3.5">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<button id="back-to-list-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sea hover:text-seaDark bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
-                '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
-                '<span>' + tr("backToList", "Elenco falesie") + '</span>' +
-              '</button>' +
-              '<button id="detail-feedback-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
-                '<svg class="w-3.5 h-3.5 text-seaBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>' +
-                '<span>' + tr("reportShortBtn", "Segnala") + '</span>' +
-              '</button>' +
-            '</div>' +
-
-            '<div class="bg-white rounded-2xl border border-stoneBorder overflow-hidden shadow-2xs">' +
-              topPhotoHtml +
-              '<div class="p-4 space-y-3.5">' +
-                '<div>' +
-                  '<div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider mb-1" style="color:' + color + ';">' +
-                    '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + ';"></span>' +
-                    '<span class="truncate">' + crag.zona + '</span>' +
-                  '</div>' +
-                  '<h2 class="text-xl font-extrabold text-slate-900 leading-tight">' + crag.nome + '</h2>' +
-                  '<div class="flex flex-wrap items-center gap-2 mt-2">' +
-                    '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-bold">☀ ' + tr("expPrefix", "Esp.") + ' ' + crag.esposizione + '</span>' +
-                    '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold ' +
-                      (isVerified ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-slate-100 border border-slate-200 text-slate-600') + '">' +
-                      (isVerified ? '✓ ' + tr("verifiedPrefix", "Verificata:") + ' ' + crag.dataVerifica : tr("toVerifyLabel", "Da verificare")) +
-                    '</span>' +
-                  '</div>' +
-                '</div>' +
-
-                '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
-                  '<button id="detail-gps-btn" type="button" class="py-3 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 touch-manipulation ' +
-                    (state.gpsWatchId ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-sea hover:bg-seaDark text-white') + '">' +
-                    '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
-                    '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>' +
-                  '</button>' +
-                  '<a href="' + navUrl + '" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-terracotta hover:bg-terracottaHover active:scale-[0.99] text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition touch-manipulation">' +
-                    '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>' +
-                    '<span>' + tr("navigateParkingBtn", "Parcheggio") + '</span>' +
-                  '</a>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-
-            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<h3 class="text-sm font-extrabold text-slate-900">' + tr("trailTitle", "Avvicinamento & Traccia GPX") + '</h3>' +
-                '<span class="text-[11px] font-bold ' + (trackData.isOfficialGpx ? 'text-emerald-700' : 'text-slate-400') + '">' +
-                  (trackData.isOfficialGpx ? '✓ ' + tr("gpxOfficialBadge", "GPX verificato") : tr("gpxFallbackBadge", "Solo coordinate parcheggio")) +
-                '</span>' +
-              '</div>' +
-              '<div class="grid grid-cols-3 gap-2">' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricDist", "Distanza") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.distanceKm ? metrics.distanceKm + ' km' : '—') + '</div>' +
-                '</div>' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricElev", "Dislivello +") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.elevationGain !== null ? '+' + metrics.elevationGain + ' m' : '—') + '</div>' +
-                '</div>' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricTime", "Tempo stimato") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.estimatedMinutes ? '~' + metrics.estimatedMinutes + ' min' : '—') + '</div>' +
-                '</div>' +
-              '</div>' +
-              (crag.bivioCritico
-                ? '<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2.5">' +
-                    '<span class="w-5 h-5 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">!</span>' +
-                    '<div class="text-xs text-amber-950 leading-relaxed"><strong class="block font-extrabold text-amber-900">' + tr("criticalForkTitle", "Attenzione al bivio") + '</strong><span>' + crag.bivioCritico.testo + '</span></div>' +
-                  '</div>'
-                : '') +
-              (crag.gpxFile
-                ? '<a href="' + encodeURI(crag.gpxFile) + '" download class="w-full py-2.5 px-4 rounded-xl bg-limestone hover:bg-slate-100 border border-stoneBorder text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition touch-manipulation">' +
-                    '<svg class="w-4 h-4 text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
-                    '<span>' + tr("downloadGpxBtn", "Scarica .GPX") + '</span>' +
-                  '</a>'
-                : '') +
-            '</section>' +
-
-            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3.5">' +
-              '<div class="space-y-1">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">' +
-                    '<span class="w-4 h-4 rounded bg-sky-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center">P</span>' +
-                    '<span>' + tr("parkingTitle", "Parcheggio") + '</span>' +
-                  '</h3>' +
-                  '<span class="text-[11px] font-mono text-slate-400">' + crag.parcheggioCoords[0].toFixed(4) + ', ' + crag.parcheggioCoords[1].toFixed(4) + '</span>' +
-                '</div>' +
-                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.parcheggio + '</p>' +
-              '</div>' +
-              '<div class="pt-3 border-t border-stoneBorder space-y-1">' +
-                '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">' + tr("cragInfoTitle", "Accesso & Note parete") + '</h3>' +
-                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.note + '</p>' +
-              '</div>' +
-            '</section>' +
-          '</div>';
-
-        document.getElementById("back-to-list-btn").addEventListener("click", function () {
-          state.selectedId = null;
-          if (typeof activeCragLayer !== "undefined") activeCragLayer.clearLayers();
-          renderSidebar();
-          if (typeof renderOverviewMarkers === "function") renderOverviewMarkers();
-          var scrollBox = document.getElementById("unified-sidebar-scroll") || document.getElementById("sidebar-scroll");
-          if (scrollBox) scrollBox.scrollTop = 0;
-        });
-
-        document.getElementById("detail-gps-btn").addEventListener("click", function () {
-          if (window.innerWidth < 768 && typeof switchMobileTab === "function") {
-            switchMobileTab("map");
-          }
-          if (typeof toggleGpsLive === "function") toggleGpsLive();
-        });
-
-        var openFeedback = function () {
-          var prefill = crag.nome + " (" + crag.zona + ")";
-          if (typeof openCommunityModal === "function") {
-            openCommunityModal(prefill);
-          } else {
-            var cragInput = document.getElementById("contrib-crag");
-            var commModal = document.getElementById("community-modal");
-            if (cragInput) cragInput.value = prefill;
-            if (commModal) commModal.classList.remove("hidden");
-          }
-        };
-
-        document.getElementById("detail-feedback-btn").addEventListener("click", openFeedback);
-        panelBody.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
-          btn.addEventListener("click", openFeedback);
-        });
-      };
-
-      // 3. Assicura lo zoom sulla traccia quando attivi GPS Live o passi alla Mappa
-      var origToggleGps = typeof toggleGpsLive === "function" ? toggleGpsLive : null;
-      if (origToggleGps) {
-        window.toggleGpsLive = function () {
-          var wasOff = !state.gpsWatchId;
-          origToggleGps();
-          if (wasOff && state.selectedId) {
-            setTimeout(function () { window.focusMapOnSelectedCrag(); }, 60);
-            setTimeout(function () {
-              if (state.userMarker) {
-                var ll = state.userMarker.getLatLng();
-                window.focusMapOnSelectedCrag([ll.lat, ll.lng]);
-              } else {
-                window.focusMapOnSelectedCrag();
-              }
-            }, 1500);
-          }
-        };
-      }
-
-      var origSwitchMobileTab = typeof switchMobileTab === "function" ? switchMobileTab : null;
-      if (origSwitchMobileTab) {
-        window.switchMobileTab = function (view) {
-          origSwitchMobileTab(view);
-          if (view === "map" && state.selectedId) {
-            var uLatLng = state.userMarker
-              ? [state.userMarker.getLatLng().lat, state.userMarker.getLatLng().lng]
-              : null;
-            setTimeout(function () { window.focusMapOnSelectedCrag(uLatLng); }, 80);
-          }
-        };
-      }
-
-      // Applica subito l'elenco compatto al caricamento
-      if (typeof renderSidebar === "function") renderSidebar();
-    })();
-    <script>
-<!-- ===================================================================== -->
   <!-- AVVISO INIZIALE DI BENVENUTO (Solo al primo accesso + tasto "?" guida) -->
   <!-- ===================================================================== -->
   <div
@@ -3023,6 +2731,378 @@ ${trkpts}
         document.addEventListener("DOMContentLoaded", spostaBannerCommunityInFondo);
       } else {
         spostaBannerCommunityInFondo();
+      }
+    })();
+  </script>
+<!-- ===================================================================== -->
+  <!-- SCHEDA FALESIA RINNOVATA (Foto in alto) + TASTO INDIETRO + ZOOM GPS   -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      var isRenderingCustom = false;
+      var lastPushedCragId = null;
+
+      function tr(key, fallback) {
+        if (typeof t === "function") {
+          var val = t(key);
+          if (val && val !== key) return val;
+        }
+        return fallback;
+      }
+
+      // 1. Zoom automatico sulla traccia quando attivi GPS Live
+      window.focusMapOnSelectedCrag = function (extraUserLatLng) {
+        if (typeof map === "undefined" || typeof state === "undefined" || !state.selectedId) return;
+        map.invalidateSize({ animate: false });
+        var size = map.getSize();
+        if (!size || size.x === 0 || size.y === 0) return;
+
+        var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
+        if (!crag) return;
+
+        var points = [crag.parcheggioCoords];
+        if (state.gpxCache && state.gpxCache[crag.id] && state.gpxCache[crag.id].points.length > 1) {
+          points = [crag.parcheggioCoords].concat(
+            state.gpxCache[crag.id].points.map(function (p) { return [p[0], p[1]]; })
+          );
+        }
+        if (crag.bivioCritico && crag.bivioCritico.coords) {
+          points.push(crag.bivioCritico.coords);
+        }
+
+        if (extraUserLatLng && typeof haversineMeters === "function") {
+          var distMeters = haversineMeters(
+            extraUserLatLng[0],
+            extraUserLatLng[1],
+            crag.parcheggioCoords[0],
+            crag.parcheggioCoords[1]
+          );
+          if (distMeters <= 15000) {
+            points.push(extraUserLatLng);
+            map.fitBounds(L.latLngBounds(points), { padding: [55, 55], maxZoom: 17 });
+            return;
+          } else if (typeof showToast === "function") {
+            var distKm = (distMeters / 1000).toFixed(0);
+            showToast("GPS attivo • Sei a " + distKm + " km: mappa centrata sulla traccia");
+          }
+        }
+
+        if (points.length > 1) {
+          map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 16 });
+        } else {
+          map.setView(crag.parcheggioCoords, 16);
+        }
+      };
+
+      // 2. Costruzione metriche avvicinamento
+      function buildMetricsHtml(trackData, metrics) {
+        return (
+          '<div class="flex items-center justify-between gap-2">' +
+            '<h3 class="text-sm font-extrabold text-slate-900">' + tr("trailTitle", "Avvicinamento & Traccia GPX") + '</h3>' +
+            '<span class="text-[11px] font-bold ' + (trackData.isOfficialGpx ? 'text-emerald-700' : 'text-slate-400') + '">' +
+              (trackData.isOfficialGpx ? '✓ ' + tr("gpxOfficialBadge", "GPX verificato") : tr("gpxFallbackBadge", "Solo coordinate parcheggio")) +
+            '</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-3 gap-2">' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricDist", "Distanza") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.distanceKm ? metrics.distanceKm + ' km' : '—') + '</div>' +
+            '</div>' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricElev", "Dislivello +") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.elevationGain !== null ? '+' + metrics.elevationGain + ' m' : '—') + '</div>' +
+            '</div>' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricTime", "Tempo stimato") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.estimatedMinutes ? '~' + metrics.estimatedMinutes + ' min' : '—') + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // 3. Nuova scheda singola falesia (sempre con foto in alto)
+      function renderCleanDetailCard(crag, panelBody) {
+        var controlsBar = document.getElementById("controls-bar");
+        var communityCard =
+          document.getElementById("fa-community-bottom-card") ||
+          document.getElementById("community-bottom-card");
+
+        if (controlsBar) controlsBar.classList.add("hidden");
+        if (communityCard) communityCard.style.display = "none";
+
+        var color = (typeof ZONE_COLORS !== "undefined" && ZONE_COLORS[crag.zona]) || "#0c4a6e";
+        var cachedTrack = (state.gpxCache && state.gpxCache[crag.id]) || { points: [], isOfficialGpx: false };
+        var initialMetrics = typeof computeTrackMetrics === "function"
+          ? computeTrackMetrics(cachedTrack.points)
+          : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
+
+        var isVerified = crag.dataVerifica && crag.dataVerifica.toLowerCase().indexOf("verificare") === -1;
+        var navUrl =
+          "https://www.google.com/maps/dir/?api=1&destination=" +
+          crag.parcheggioCoords[0] + "," + crag.parcheggioCoords[1] + "&travelmode=driving";
+        var coordsFormatted = crag.parcheggioCoords[0].toFixed(4) + ", " + crag.parcheggioCoords[1].toFixed(4);
+
+        var photoPlaceholder =
+          '<div class="bg-slate-50/90 border-b border-stoneBorder px-4 py-3 flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 text-slate-500 min-w-0">' +
+              '<svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
+                '<circle cx="12" cy="13" r="4"/>' +
+              '</svg>' +
+              '<span class="text-[11px] font-medium truncate">' + tr("photoSectionTitle", "Spazio foto parete / accesso") + '</span>' +
+            '</div>' +
+            '<button type="button" class="photo-contribute-btn text-[11px] font-extrabold text-sea hover:underline shrink-0 touch-manipulation">' +
+              '+ ' + tr("photoSendAction", "Invia foto") +
+            '</button>' +
+          '</div>';
+
+        var topPhotoHtml = crag.foto
+          ? '<div>' +
+              '<img src="' + encodeURI(crag.foto) + '" alt="' + crag.nome + '" ' +
+              'onerror="this.classList.add(\'hidden\'); this.nextElementSibling.classList.remove(\'hidden\');" ' +
+              'class="w-full h-48 sm:h-52 object-cover border-b border-stoneBorder" />' +
+              '<div class="hidden">' + photoPlaceholder + '</div>' +
+            '</div>'
+          : photoPlaceholder;
+
+        panelBody.innerHTML =
+          '<div class="space-y-3.5" data-fa-v2-detail="' + crag.id + '">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<button id="fa-v2-back-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sea hover:text-seaDark bg-white px-3.5 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
+                '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
+                '<span>' + tr("backToList", "Elenco falesie") + '</span>' +
+              '</button>' +
+              '<button id="fa-v2-report-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
+                '<svg class="w-3.5 h-3.5 text-seaBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>' +
+                '<span>' + tr("reportShortBtn", "Segnala") + '</span>' +
+              '</button>' +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-stoneBorder overflow-hidden shadow-2xs">' +
+              topPhotoHtml +
+              '<div class="p-4 space-y-3.5">' +
+                '<div>' +
+                  '<div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider mb-1" style="color:' + color + ';">' +
+                    '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + ';"></span>' +
+                    '<span class="truncate">' + crag.zona + '</span>' +
+                  '</div>' +
+                  '<h2 class="text-xl font-extrabold text-slate-900 tracking-tight leading-tight">' + crag.nome + '</h2>' +
+                  '<div class="flex flex-wrap items-center gap-2 mt-2.5">' +
+                    '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-bold">☀ ' + tr("expPrefix", "Esp.") + ' ' + crag.esposizione + '</span>' +
+                    '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ' +
+                      (isVerified ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-slate-100 border border-slate-200 text-slate-600') + '">' +
+                      (isVerified ? '✓ ' + tr("verifiedPrefix", "Verificata:") + ' ' + crag.dataVerifica : tr("toVerifyLabel", "Da verificare")) +
+                    '</span>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="grid grid-cols-2 gap-2.5 pt-0.5">' +
+                  '<button id="fa-v2-gps-btn" type="button" class="py-3 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 touch-manipulation ' +
+                    (state.gpsWatchId ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-sea hover:bg-seaDark text-white') + '">' +
+                    '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
+                    '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>' +
+                  '</button>' +
+                  '<a href="' + navUrl + '" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-terracotta hover:bg-terracottaHover active:scale-[0.99] text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition touch-manipulation">' +
+                    '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>' +
+                    '<span>' + tr("navigateParkingBtn", "Parcheggio") + '</span>' +
+                  '</a>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3">' +
+              '<div id="fa-v2-metrics-box" class="space-y-3">' +
+                buildMetricsHtml(cachedTrack, initialMetrics) +
+              '</div>' +
+              (crag.bivioCritico
+                ? '<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2.5">' +
+                    '<span class="w-5 h-5 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">!</span>' +
+                    '<div class="text-xs text-amber-950 leading-relaxed"><strong class="block font-extrabold text-amber-900">' + tr("criticalForkTitle", "Attenzione al bivio") + '</strong><span>' + crag.bivioCritico.testo + '</span></div>' +
+                  '</div>'
+                : '') +
+              (crag.gpxFile
+                ? '<a href="' + encodeURI(crag.gpxFile) + '" download class="w-full py-2.5 px-4 rounded-xl bg-limestone hover:bg-slate-100 border border-stoneBorder text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition touch-manipulation">' +
+                    '<svg class="w-4 h-4 text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+                    '<span>' + tr("downloadGpxBtn", "Scarica .GPX") + '</span>' +
+                  '</a>'
+                : '') +
+            '</section>' +
+
+            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3.5">' +
+              '<div class="space-y-1.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">' +
+                    '<span class="w-4 h-4 rounded bg-sky-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center">P</span>' +
+                    '<span>' + tr("parkingTitle", "Parcheggio") + '</span>' +
+                  '</h3>' +
+                  '<button id="fa-v2-copy-coords" type="button" data-coords="' + crag.parcheggioCoords[0] + ', ' + crag.parcheggioCoords[1] + '" class="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-sea bg-limestone px-2 py-0.5 rounded-md border border-stoneBorder transition touch-manipulation">' +
+                    '<span>' + coordsFormatted + '</span>' +
+                  '</button>' +
+                '</div>' +
+                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.parcheggio + '</p>' +
+              '</div>' +
+              '<div class="pt-3.5 border-t border-stoneBorder space-y-1.5">' +
+                '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">' + tr("cragInfoTitle", "Accesso & Note parete") + '</h3>' +
+                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.note + '</p>' +
+              '</div>' +
+            '</section>' +
+          '</div>';
+
+        document.getElementById("fa-v2-back-btn").addEventListener("click", function () {
+          if (window.history && window.history.state && window.history.state.faCragId) {
+            window.history.back();
+          } else {
+            returnToCragList();
+          }
+        });
+
+        document.getElementById("fa-v2-copy-coords").addEventListener("click", function () {
+          var coordsVal = this.getAttribute("data-coords");
+          var temp = document.createElement("textarea");
+          temp.value = coordsVal;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+          if (typeof showToast === "function") showToast("Coordinate copiate: " + coordsVal);
+        });
+
+        document.getElementById("fa-v2-gps-btn").addEventListener("click", function () {
+          if (window.innerWidth < 768 && typeof switchMobileTab === "function") {
+            switchMobileTab("map");
+          }
+          if (typeof toggleGpsLive === "function") toggleGpsLive();
+          setTimeout(function () {
+            var btn = document.getElementById("fa-v2-gps-btn");
+            if (btn) {
+              btn.innerHTML =
+                '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
+                '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>';
+            }
+          }, 80);
+        });
+
+        var openFeedback = function () {
+          var prefill = crag.nome + " (" + crag.zona + ")";
+          if (typeof openCommunityModal === "function") {
+            openCommunityModal(prefill);
+          } else {
+            var cragInput = document.getElementById("contrib-crag");
+            var commModal = document.getElementById("community-modal");
+            if (cragInput) cragInput.value = prefill;
+            if (commModal) commModal.classList.remove("hidden");
+          }
+        };
+
+        document.getElementById("fa-v2-report-btn").addEventListener("click", openFeedback);
+        panelBody.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
+          btn.addEventListener("click", openFeedback);
+        });
+
+        if (typeof loadCragTrack === "function") {
+          loadCragTrack(crag).then(function (trackData) {
+            if (state.selectedId !== crag.id) return;
+            var box = document.getElementById("fa-v2-metrics-box");
+            if (!box) return;
+            var metrics = typeof computeTrackMetrics === "function"
+              ? computeTrackMetrics(trackData.points)
+              : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
+            box.innerHTML = buildMetricsHtml(trackData, metrics);
+          });
+        }
+      }
+
+      // 4. Ritorno all'elenco falesie (anche tramite tasto Indietro dello smartphone)
+      function returnToCragList() {
+        state.selectedId = null;
+        lastPushedCragId = null;
+        if (typeof activeCragLayer !== "undefined") activeCragLayer.clearLayers();
+        if (window.innerWidth < 768 && state.mobileView === "map" && typeof switchMobileTab === "function") {
+          switchMobileTab("list");
+        }
+        if (typeof renderSidebar === "function") renderSidebar();
+        if (typeof renderOverviewMarkers === "function") renderOverviewMarkers();
+        syncPanelBody();
+        var scrollBox = document.getElementById("unified-sidebar-scroll") || document.getElementById("sidebar-scroll");
+        if (scrollBox) scrollBox.scrollTop = 0;
+      }
+
+      window.addEventListener("popstate", function () {
+        if (typeof state !== "undefined" && state.selectedId) {
+          returnToCragList();
+        }
+      });
+
+      // 5. Osservatore diretto su #panel-body (impedisce alla vecchia scheda di sovrascrivere la nuova)
+      var panelBodyEl = document.getElementById("panel-body");
+
+      function syncPanelBody() {
+        if (isRenderingCustom || !panelBodyEl || typeof state === "undefined") return;
+        isRenderingCustom = true;
+
+        try {
+          if (state.selectedId) {
+            var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
+            if (crag) {
+              if (lastPushedCragId !== crag.id && window.history && window.history.pushState) {
+                if (!window.history.state || !window.history.state.faCragId) {
+                  window.history.pushState({ faCragId: crag.id }, "", "#" + crag.id);
+                } else {
+                  window.history.replaceState({ faCragId: crag.id }, "", "#" + crag.id);
+                }
+                lastPushedCragId = crag.id;
+              }
+
+              if (!panelBodyEl.querySelector('[data-fa-v2-detail="' + crag.id + '"]')) {
+                renderCleanDetailCard(crag, panelBodyEl);
+              }
+            }
+          } else {
+            lastPushedCragId = null;
+            var controlsBar = document.getElementById("controls-bar");
+            var communityCard =
+              document.getElementById("fa-community-bottom-card") ||
+              document.getElementById("community-bottom-card");
+            if (controlsBar) controlsBar.classList.remove("hidden");
+            if (communityCard) communityCard.style.display = "block";
+
+            // Elenco iniziale pulito senza descrizioni
+            panelBodyEl.querySelectorAll(".crag-card p").forEach(function (p) {
+              p.remove();
+            });
+          }
+        } finally {
+          isRenderingCustom = false;
+        }
+      }
+
+      if (panelBodyEl && typeof MutationObserver !== "undefined") {
+        var observer = new MutationObserver(function () {
+          if (!isRenderingCustom) syncPanelBody();
+        });
+        observer.observe(panelBodyEl, { childList: true });
+      }
+
+      syncPanelBody();
+
+      // 6. Collegamento zoom GPS Live
+      var origToggleGps = typeof toggleGpsLive === "function" ? toggleGpsLive : null;
+      if (origToggleGps) {
+        window.toggleGpsLive = function () {
+          var wasOff = !state.gpsWatchId;
+          origToggleGps();
+          if (wasOff && state.selectedId) {
+            setTimeout(function () { window.focusMapOnSelectedCrag(); }, 60);
+            setTimeout(function () {
+              if (state.userMarker) {
+                var ll = state.userMarker.getLatLng();
+                window.focusMapOnSelectedCrag([ll.lat, ll.lng]);
+              } else {
+                window.focusMapOnSelectedCrag();
+              }
+            }, 1500);
+          }
+        };
       }
     })();
   </script>
