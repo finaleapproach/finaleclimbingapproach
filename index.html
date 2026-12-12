@@ -2455,197 +2455,13 @@ ${trkpts}
   </div>
 
   <script>
-    (function () {
-      var STORAGE_KEY = "finale_approach_welcome_v1";
-      var TEXTS = {
-        it: {
-          sub: "Tracce GPX verificate e accessi alle falesie di Finale Ligure.",
-          s1t: "Scegli la falesia o l'area",
-          s1d: "Esplora le <strong>12 aree del Finalese</strong> sulla mappa topografica, oppure filtra per nome ed esposizione.",
-          s2t: "Parcheggio, download GPX e GPS Live",
-          s2d: "Vai al parcheggio con il navigatore, poi segui la traccia direttamente dal sito con <strong>GPS Live</strong> (assicurati di aver abilitato la geolocalizzazione per il browser) oppure scarica gratuitamente il file <strong>.GPX</strong>.",
-          s3t: "Contribuisci alla community",
-          s3d: "Progetto gratuito e senza scopo di lucro: invia nuove tracce GPX o segnala bivi, parcheggi, errori e divieti.",
-          cta: "Inizia ad esplorare"
-        },
-        en: {
-          sub: "Verified GPX tracks and crag approaches in Finale Ligure.",
-          s1t: "Choose a crag or area",
-          s1d: "Explore the <strong>12 Finale areas</strong> on the two-finger rotatable topo map, or filter by name and sun aspect.",
-          s2t: "Parking, GPX & Live GPS",
-          s2d: "Navigate to the parking spot, then follow the approach directly on the site with <strong>Live GPS</strong> (make sure geolocation is enabled for your browser) or download the <strong>.GPX</strong> file for free.",
-          s3t: "Contribute to the community",
-          s3d: "Free and no registration required: submit new GPX tracks or report forks, parking tips, and seasonal closures.",
-          cta: "Start exploring"
-        },
-        de: {
-          sub: "Geprüfte GPX-Tracks und Zustiege zu den Klettergebieten von Finale Ligure.",
-          s1t: "Fels oder Gebiet wählen",
-          s1d: "Entdecke die <strong>12 Gebiete von Finale</strong> auf der mit zwei Fingern drehbaren Topokarte oder filtere nach Name und Ausrichtung.",
-          s2t: "Parkplatz, GPX & Live-GPS",
-          s2d: "Navigiere zum Parkplatz und folge dem Zustieg direkt auf der Website mit <strong>Live-GPS</strong> (bitte Geolokalisierung im Browser aktivieren) oder lade die <strong>.GPX</strong>-Datei kostenlos herunter.",
-          s3t: "Community unterstützen",
-          s3d: "Kostenlos und ohne Registrierung: Sende neue GPX-Tracks oder melde Abzweigungen, Parkplätze und Saisonsperrungen.",
-          cta: "Jetzt erkunden"
-        },
-        fr: {
-          sub: "Traces GPX vérifiées et accès aux falaises de Finale Ligure.",
-          s1t: "Choisissez la falaise ou le secteur",
-          s1d: "Explorez les <strong>12 secteurs du Finalese</strong> sur la carte topographique pivotable à deux doigts, ou filtrez par nom et exposition.",
-          s2t: "Parking, GPX et GPS Direct",
-          s2d: "Rejoignez le parking avec le GPS, puis suivez l'approche directement sur le site avec le <strong>GPS Direct</strong> (assurez-vous d'avoir activé la géolocalisation pour le navigateur) ou téléchargez gratuitement le fichier <strong>.GPX</strong>.",
-          s3t: "Contribuez à la communauté",
-          s3d: "Gratuit et sans inscription : envoyez de nouvelles traces GPX ou signalez les bifurcations, parkings et arrêtés saisonniers.",
-          cta: "Commencer l'exploration"
-        }
-      };
-
-      function setModalLang(lang) {
-        var d = TEXTS[lang] || TEXTS.it;
-        document.getElementById("fa-w-subtitle").textContent = d.sub;
-        document.getElementById("fa-w-s1-t").textContent = d.s1t;
-        document.getElementById("fa-w-s1-d").innerHTML = d.s1d;
-        document.getElementById("fa-w-s2-t").textContent = d.s2t;
-        document.getElementById("fa-w-s2-d").innerHTML = d.s2d;
-        document.getElementById("fa-w-s3-t").textContent = d.s3t;
-        document.getElementById("fa-w-s3-d").innerHTML = d.s3d;
-        document.getElementById("fa-w-cta").textContent = d.cta;
-
-        var btns = document.querySelectorAll(".fa-w-lang");
-        for (var i = 0; i < btns.length; i++) {
-          var active = btns[i].getAttribute("data-fa-lang") === lang;
-          btns[i].className = active
-            ? "fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-sky-900 transition"
-            : "fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition";
-        }
-      }
-
-      function openModal() {
-        var activePageLang = document.querySelector(".lang-btn.bg-sea, .lang-btn.text-white");
-        var initialLang = activePageLang ? activePageLang.getAttribute("data-lang") : "it";
-        setModalLang(initialLang || "it");
-        document.getElementById("fa-welcome-modal").classList.remove("hidden");
-      }
-
-      function closeModal() {
-        document.getElementById("fa-welcome-modal").classList.add("hidden");
-        try { localStorage.setItem(STORAGE_KEY, "1"); } catch (e) {}
-      }
-
-      function addHelpButton() {
-        var titles = document.querySelectorAll("h1, span");
-        for (var i = 0; i < titles.length; i++) {
-          var el = titles[i];
-          if ((el.textContent || "").trim() === "Finale Approach" && el.parentElement && !el.parentElement.querySelector(".fa-help-trigger")) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "fa-help-trigger ml-2 w-5 h-5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-extrabold inline-flex items-center justify-center align-middle transition touch-manipulation";
-            btn.textContent = "?";
-            btn.title = "Guida";
-            btn.setAttribute("aria-label", "Guida");
-            btn.addEventListener("click", openModal);
-            el.parentElement.insertBefore(btn, el.nextSibling);
-          }
-        }
-      }
-
-      function initWelcome() {
-        var langBtns = document.querySelectorAll(".fa-w-lang");
-        for (var i = 0; i < langBtns.length; i++) {
-          langBtns[i].addEventListener("click", function () {
-            setModalLang(this.getAttribute("data-fa-lang"));
-          });
-        }
-
-        document.getElementById("fa-welcome-close").addEventListener("click", closeModal);
-        addHelpButton();
-
-        var seen = false;
-        try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
-        if (!seen) openModal();
-      }
-
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initWelcome);
-      } else {
-        initWelcome();
-      }
-    })();
-  </script>
-<!-- Sposta il banner "Invia traccia GPX / Segnalazione" in fondo all'elenco falesie -->
-  <script>
-    (function () {
-      function spostaBannerCommunityInFondo() {
-        var btn = document.getElementById("submit-community-btn");
-        if (!btn || document.getElementById("fa-community-bottom-card")) return;
-
-        var aside = btn.closest("aside");
-        var panelBody = document.getElementById("panel-body");
-        if (!aside || !panelBody) return;
-
-        var bottomCard = document.createElement("div");
-        bottomCard.id = "fa-community-bottom-card";
-        bottomCard.style.cssText = "padding: 8px 16px 20px 16px;";
-
-        var parent = btn.parentElement;
-        if (parent && parent.tagName !== "HEADER" && parent.tagName !== "ASIDE") {
-          // Il pulsante è già dentro il riquadro azzurro
-          parent.classList.remove("mt-3", "mt-2.5");
-          bottomCard.appendChild(parent);
-        } else {
-          // Riquadro azzurro e pulsante sono separati dentro <header>
-          var prevBox = btn.previousElementSibling;
-          if (
-            prevBox &&
-            (prevBox.querySelector("#community-callout-text") ||
-              (prevBox.textContent || "").toLowerCase().indexOf("community") !== -1)
-          ) {
-            prevBox.classList.remove("mt-3", "mt-2.5");
-            bottomCard.appendChild(prevBox);
-          }
-          btn.classList.remove("mt-3", "mt-2.5");
-          btn.style.marginTop = "10px";
-          bottomCard.appendChild(btn);
-        }
-
-        // Inserisce il banner subito dopo l'elenco delle falesie
-        var scrollBox = document.getElementById("unified-sidebar-scroll");
-        if (scrollBox) {
-          scrollBox.appendChild(bottomCard);
-        } else {
-          var footer = aside.querySelector("footer");
-          if (footer) {
-            aside.insertBefore(bottomCard, footer);
-          } else {
-            aside.appendChild(bottomCard);
-          }
-        }
-
-        // Nasconde il banner quando apri la scheda di una singola falesia e lo rimostra nell'elenco
-        function aggiornaVisibilitaBanner() {
-          var inSchedaDettaglio = !!panelBody.querySelector("#back-to-list-btn");
-          bottomCard.style.display = inSchedaDettaglio ? "none" : "block";
-        }
-
-        if (typeof MutationObserver !== "undefined") {
-          var observer = new MutationObserver(aggiornaVisibilitaBanner);
-          observer.observe(panelBody, { childList: true });
-        }
-        aggiornaVisibilitaBanner();
-      }
-
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", spostaBannerCommunityInFondo);
-      } else {
-        spostaBannerCommunityInFondo();
-      }
-    })();
-  </script>
 <!-- ===================================================================== -->
   <!-- AGGIORNAMENTO: Elenco compatto + Scheda falesia (foto in alto) + Zoom GPS -->
   <!-- ===================================================================== -->
   <script>
     (function () {
+      var isSyncing = false;
+
       function tr(key, fallback) {
         if (typeof t === "function") {
           var val = t(key);
@@ -2698,7 +2514,7 @@ ${trkpts}
         }
       };
 
-      // 2. Renderizza la nuova scheda della singola falesia (con foto in alto)
+      // 2. Costruisce la nuova scheda della singola falesia (con foto in alto)
       function buildMetricsHtml(trackData, metrics) {
         return (
           '<div class="flex items-center justify-between gap-2">' +
@@ -2724,14 +2540,70 @@ ${trkpts}
         );
       }
 
-      function renderNewDetailView(crag, panelBody) {
-        var controlsBar = document.getElementById("controls-bar");
-        var communityCard =
-          document.getElementById("fa-community-bottom-card") ||
-          document.getElementById("community-bottom-card");
+      function getDetailContainer(aside) {
+        var panelBody = document.getElementById("panel-body");
+        if (panelBody) {
+          var controlsBar = document.getElementById("controls-bar");
+          var communityCard =
+            document.getElementById("fa-community-bottom-card") ||
+            document.getElementById("community-bottom-card");
+          if (controlsBar) controlsBar.classList.add("hidden");
+          if (communityCard) communityCard.style.display = "none";
+          return panelBody;
+        }
 
-        if (controlsBar) controlsBar.classList.add("hidden");
-        if (communityCard) communityCard.style.display = "none";
+        // Fallback universale: nasconde i blocchi interni di <aside> (tranne <footer>) e mostra la scheda dedicata
+        var customPanel = document.getElementById("fa-custom-detail-panel");
+        if (!customPanel) {
+          customPanel = document.createElement("div");
+          customPanel.id = "fa-custom-detail-panel";
+          customPanel.className = "flex-1 min-h-0 overflow-y-auto custom-scroll p-4 space-y-3.5 select-text";
+          var footer = aside.querySelector("footer");
+          if (footer) {
+            aside.insertBefore(customPanel, footer);
+          } else {
+            aside.appendChild(customPanel);
+          }
+        }
+
+        Array.prototype.forEach.call(aside.children, function (child) {
+          if (child.id !== "fa-custom-detail-panel" && child.tagName !== "FOOTER") {
+            if (!child.hasAttribute("data-fa-prev-display")) {
+              child.setAttribute("data-fa-prev-display", child.style.display || "");
+            }
+            child.style.display = "none";
+          }
+        });
+        customPanel.style.display = "block";
+        return customPanel;
+      }
+
+      function restoreListContainer(aside) {
+        var panelBody = document.getElementById("panel-body");
+        if (panelBody) {
+          var controlsBar = document.getElementById("controls-bar");
+          var communityCard =
+            document.getElementById("fa-community-bottom-card") ||
+            document.getElementById("community-bottom-card");
+          if (controlsBar) controlsBar.classList.remove("hidden");
+          if (communityCard) communityCard.style.display = "block";
+          return;
+        }
+
+        var customPanel = document.getElementById("fa-custom-detail-panel");
+        if (customPanel) customPanel.style.display = "none";
+
+        Array.prototype.forEach.call(aside.children, function (child) {
+          if (child.hasAttribute("data-fa-prev-display")) {
+            child.style.display = child.getAttribute("data-fa-prev-display");
+            child.removeAttribute("data-fa-prev-display");
+          }
+        });
+      }
+
+      function renderNewDetailView(crag, aside) {
+        var target = getDetailContainer(aside);
+        if (!target) return;
 
         var color = (typeof ZONE_COLORS !== "undefined" && ZONE_COLORS[crag.zona]) || "#0c4a6e";
         var cachedTrack = (state.gpxCache && state.gpxCache[crag.id]) || { points: [], isOfficialGpx: false };
@@ -2767,14 +2639,14 @@ ${trkpts}
             '</div>'
           : photoPlaceholder;
 
-        panelBody.innerHTML =
-          '<div class="space-y-3.5">' +
+        target.innerHTML =
+          '<div class="space-y-3.5" data-fa-detail-id="' + crag.id + '">' +
             '<div class="flex items-center justify-between gap-2">' +
-              '<button id="back-to-list-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sea hover:text-seaDark bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
+              '<button id="fa-new-back-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sea hover:text-seaDark bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
                 '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
                 '<span>' + tr("backToList", "Elenco falesie") + '</span>' +
               '</button>' +
-              '<button id="detail-feedback-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
+              '<button id="fa-new-feedback-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
                 '<svg class="w-3.5 h-3.5 text-seaBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>' +
                 '<span>' + tr("reportShortBtn", "Segnala") + '</span>' +
               '</button>' +
@@ -2799,7 +2671,7 @@ ${trkpts}
                 '</div>' +
 
                 '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
-                  '<button id="detail-gps-btn" type="button" class="py-3 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 touch-manipulation ' +
+                  '<button id="fa-new-gps-btn" type="button" class="py-3 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 touch-manipulation ' +
                     (state.gpsWatchId ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-sea hover:bg-seaDark text-white') + '">' +
                     '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
                     '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>' +
@@ -2848,16 +2720,18 @@ ${trkpts}
             '</section>' +
           '</div>';
 
-        document.getElementById("back-to-list-btn").addEventListener("click", function () {
+        target.scrollTop = 0;
+
+        document.getElementById("fa-new-back-btn").addEventListener("click", function () {
           state.selectedId = null;
           if (typeof activeCragLayer !== "undefined") activeCragLayer.clearLayers();
+          restoreListContainer(aside);
           if (typeof renderSidebar === "function") renderSidebar();
           if (typeof renderOverviewMarkers === "function") renderOverviewMarkers();
-          var scrollBox = document.getElementById("unified-sidebar-scroll") || document.getElementById("sidebar-scroll");
-          if (scrollBox) scrollBox.scrollTop = 0;
+          syncSidebarUI();
         });
 
-        document.getElementById("detail-gps-btn").addEventListener("click", function () {
+        document.getElementById("fa-new-gps-btn").addEventListener("click", function () {
           if (window.innerWidth < 768 && typeof switchMobileTab === "function") {
             switchMobileTab("map");
           }
@@ -2876,12 +2750,11 @@ ${trkpts}
           }
         };
 
-        document.getElementById("detail-feedback-btn").addEventListener("click", openFeedback);
-        panelBody.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
+        document.getElementById("fa-new-feedback-btn").addEventListener("click", openFeedback);
+        target.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
           btn.addEventListener("click", openFeedback);
         });
 
-        // Carica i dati GPX e aggiorna distanza/dislivello/tempo
         if (typeof loadCragTrack === "function") {
           loadCragTrack(crag).then(function (trackData) {
             if (state.selectedId !== crag.id) return;
@@ -2895,44 +2768,48 @@ ${trkpts}
         }
       }
 
-      // 3. Intercetta automaticamente ogni cambio nel pannello (elenco vs falesia selezionata)
-      var panelBodyEl = document.getElementById("panel-body");
-      var panelObserver = null;
+      // 3. Sincronizza automaticamente elenco e scheda singola falesia su <aside>
+      var asideEl = document.querySelector("aside");
 
-      function syncPanelUI() {
-        if (!panelBodyEl) return;
-        if (panelObserver) panelObserver.disconnect();
+      function syncSidebarUI() {
+        if (isSyncing || !asideEl || typeof state === "undefined") return;
+        isSyncing = true;
 
-        if (typeof state !== "undefined" && state.selectedId) {
-          var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-          if (crag) {
-            renderNewDetailView(crag, panelBodyEl);
+        try {
+          if (state.selectedId) {
+            var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
+            if (crag) {
+              var existingDetail = asideEl.querySelector('[data-fa-detail-id="' + crag.id + '"]');
+              if (!existingDetail) {
+                renderNewDetailView(crag, asideEl);
+              }
+            }
+          } else {
+            restoreListContainer(asideEl);
+            // Toglie le descrizioni dall'elenco iniziale
+            asideEl.querySelectorAll(".crag-card p").forEach(function (p) {
+              p.remove();
+            });
           }
-        } else {
-          var controlsBar = document.getElementById("controls-bar");
-          var communityCard =
-            document.getElementById("fa-community-bottom-card") ||
-            document.getElementById("community-bottom-card");
-          if (controlsBar) controlsBar.classList.remove("hidden");
-          if (communityCard) communityCard.style.display = "block";
-
-          // Toglie le descrizioni dall'elenco iniziale
-          panelBodyEl.querySelectorAll(".crag-card p").forEach(function (p) {
-            p.remove();
-          });
-        }
-
-        if (panelObserver) {
-          panelObserver.observe(panelBodyEl, { childList: true });
+        } finally {
+          isSyncing = false;
         }
       }
 
-      if (panelBodyEl && typeof MutationObserver !== "undefined") {
-        panelObserver = new MutationObserver(syncPanelUI);
-        syncPanelUI();
+      if (asideEl && typeof MutationObserver !== "undefined") {
+        var asideObserver = new MutationObserver(function () {
+          if (!isSyncing) syncSidebarUI();
+        });
+        asideObserver.observe(asideEl, { childList: true, subtree: true });
       }
 
-      // 4. Assicura lo zoom sulla traccia quando attivi GPS Live o passi alla Mappa
+      document.addEventListener("click", function () {
+        setTimeout(syncSidebarUI, 20);
+      });
+
+      syncSidebarUI();
+
+      // 4. Zoom automatico sulla traccia quando attivi GPS Live o passi alla Mappa
       var origToggleGps = typeof toggleGpsLive === "function" ? toggleGpsLive : null;
       if (origToggleGps) {
         window.toggleGpsLive = function () {
