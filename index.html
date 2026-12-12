@@ -2362,5 +2362,215 @@ ${trkpts}
       }
     })();
   </script>
+<!-- ===================================================================== -->
+  <!-- AVVISO INIZIALE DI BENVENUTO (Solo al primo accesso + tasto "?" guida) -->
+  <!-- ===================================================================== -->
+  <div
+    id="fa-welcome-modal"
+    class="hidden fixed inset-0 z-[1300] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="fa-welcome-title"
+  >
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Intestazione -->
+      <div class="px-6 pt-5 pb-5 bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">
+            Finale Ligure • Outdoor &amp; Climbing
+          </span>
+
+          <!-- Selettore lingua avviso -->
+          <div class="flex items-center bg-black/20 p-0.5 rounded-xl" role="group">
+            <button type="button" data-fa-lang="it" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-sky-900 transition">IT</button>
+            <button type="button" data-fa-lang="en" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">EN</button>
+            <button type="button" data-fa-lang="de" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">DE</button>
+            <button type="button" data-fa-lang="fr" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">FR</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-white" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+              <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="fa-welcome-title" class="text-xl font-extrabold tracking-tight leading-tight">Finale Approach</h2>
+            <p id="fa-w-subtitle" class="text-xs text-sky-100 mt-0.5 leading-snug">
+              Tracce GPX verificate e accessi alle falesie di Finale Ligure.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- I 3 punti principali -->
+      <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed select-text">
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-xl bg-sky-100 text-sky-900 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</div>
+          <div>
+            <h3 id="fa-w-s1-t" class="font-extrabold text-slate-900 text-sm">Scegli la falesia o l'area</h3>
+            <p id="fa-w-s1-d" class="mt-0.5">
+              Esplora le <strong>12 aree del Finalese</strong> sulla mappa topografica ruotabile a due dita, oppure filtra per nome ed esposizione al sole.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</div>
+          <div>
+            <h3 id="fa-w-s2-t" class="font-extrabold text-slate-900 text-sm">Parcheggio, GPX e GPS Live</h3>
+            <p id="fa-w-s2-d" class="mt-0.5">
+              Vai al parcheggio con il navigatore, poi segui la traccia direttamente dal sito con <strong>GPS Live</strong> (assicurati di aver abilitato la geolocalizzazione per il browser) oppure scarica gratuitamente il file <strong>.GPX</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3.5">
+          <div class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</div>
+          <div>
+            <h3 id="fa-w-s3-t" class="font-extrabold text-slate-900 text-sm">Contribuisci alla community</h3>
+            <p id="fa-w-s3-d" class="mt-0.5">
+              Progetto gratuito e senza registrazione: invia nuove tracce GPX o segnala bivi, parcheggi e divieti stagionali.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pulsante chiusura -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200">
+        <button
+          id="fa-welcome-close"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-sky-900 hover:bg-sky-950 active:scale-[0.99] text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 touch-manipulation"
+        >
+          <span id="fa-w-cta">Inizia ad esplorare</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "finale_approach_welcome_v1";
+      var TEXTS = {
+        it: {
+          sub: "Tracce GPX verificate e accessi alle falesie di Finale Ligure.",
+          s1t: "Scegli la falesia o l'area",
+          s1d: "Esplora le <strong>12 aree del Finalese</strong> sulla mappa topografica ruotabile a due dita, oppure filtra per nome ed esposizione al sole.",
+          s2t: "Parcheggio, GPX e GPS Live",
+          s2d: "Vai al parcheggio con il navigatore, poi segui la traccia direttamente dal sito con <strong>GPS Live</strong> (assicurati di aver abilitato la geolocalizzazione per il browser) oppure scarica gratuitamente il file <strong>.GPX</strong>.",
+          s3t: "Contribuisci alla community",
+          s3d: "Progetto gratuito e senza registrazione: invia nuove tracce GPX o segnala bivi, parcheggi e divieti stagionali.",
+          cta: "Inizia ad esplorare"
+        },
+        en: {
+          sub: "Verified GPX tracks and crag approaches in Finale Ligure.",
+          s1t: "Choose a crag or area",
+          s1d: "Explore the <strong>12 Finale areas</strong> on the two-finger rotatable topo map, or filter by name and sun aspect.",
+          s2t: "Parking, GPX & Live GPS",
+          s2d: "Navigate to the parking spot, then follow the approach directly on the site with <strong>Live GPS</strong> (make sure geolocation is enabled for your browser) or download the <strong>.GPX</strong> file for free.",
+          s3t: "Contribute to the community",
+          s3d: "Free and no registration required: submit new GPX tracks or report forks, parking tips, and seasonal closures.",
+          cta: "Start exploring"
+        },
+        de: {
+          sub: "Geprüfte GPX-Tracks und Zustiege zu den Klettergebieten von Finale Ligure.",
+          s1t: "Fels oder Gebiet wählen",
+          s1d: "Entdecke die <strong>12 Gebiete von Finale</strong> auf der mit zwei Fingern drehbaren Topokarte oder filtere nach Name und Ausrichtung.",
+          s2t: "Parkplatz, GPX & Live-GPS",
+          s2d: "Navigiere zum Parkplatz und folge dem Zustieg direkt auf der Website mit <strong>Live-GPS</strong> (bitte Geolokalisierung im Browser aktivieren) oder lade die <strong>.GPX</strong>-Datei kostenlos herunter.",
+          s3t: "Community unterstützen",
+          s3d: "Kostenlos und ohne Registrierung: Sende neue GPX-Tracks oder melde Abzweigungen, Parkplätze und Saisonsperrungen.",
+          cta: "Jetzt erkunden"
+        },
+        fr: {
+          sub: "Traces GPX vérifiées et accès aux falaises de Finale Ligure.",
+          s1t: "Choisissez la falaise ou le secteur",
+          s1d: "Explorez les <strong>12 secteurs du Finalese</strong> sur la carte topographique pivotable à deux doigts, ou filtrez par nom et exposition.",
+          s2t: "Parking, GPX et GPS Direct",
+          s2d: "Rejoignez le parking avec le GPS, puis suivez l'approche directement sur le site avec le <strong>GPS Direct</strong> (assurez-vous d'avoir activé la géolocalisation pour le navigateur) ou téléchargez gratuitement le fichier <strong>.GPX</strong>.",
+          s3t: "Contribuez à la communauté",
+          s3d: "Gratuit et sans inscription : envoyez de nouvelles traces GPX ou signalez les bifurcations, parkings et arrêtés saisonniers.",
+          cta: "Commencer l'exploration"
+        }
+      };
+
+      function setModalLang(lang) {
+        var d = TEXTS[lang] || TEXTS.it;
+        document.getElementById("fa-w-subtitle").textContent = d.sub;
+        document.getElementById("fa-w-s1-t").textContent = d.s1t;
+        document.getElementById("fa-w-s1-d").innerHTML = d.s1d;
+        document.getElementById("fa-w-s2-t").textContent = d.s2t;
+        document.getElementById("fa-w-s2-d").innerHTML = d.s2d;
+        document.getElementById("fa-w-s3-t").textContent = d.s3t;
+        document.getElementById("fa-w-s3-d").innerHTML = d.s3d;
+        document.getElementById("fa-w-cta").textContent = d.cta;
+
+        var btns = document.querySelectorAll(".fa-w-lang");
+        for (var i = 0; i < btns.length; i++) {
+          var active = btns[i].getAttribute("data-fa-lang") === lang;
+          btns[i].className = active
+            ? "fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-sky-900 transition"
+            : "fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition";
+        }
+      }
+
+      function openModal() {
+        var activePageLang = document.querySelector(".lang-btn.bg-sea, .lang-btn.text-white");
+        var initialLang = activePageLang ? activePageLang.getAttribute("data-lang") : "it";
+        setModalLang(initialLang || "it");
+        document.getElementById("fa-welcome-modal").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("fa-welcome-modal").classList.add("hidden");
+        try { localStorage.setItem(STORAGE_KEY, "1"); } catch (e) {}
+      }
+
+      function addHelpButton() {
+        var titles = document.querySelectorAll("h1, span");
+        for (var i = 0; i < titles.length; i++) {
+          var el = titles[i];
+          if ((el.textContent || "").trim() === "Finale Approach" && el.parentElement && !el.parentElement.querySelector(".fa-help-trigger")) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "fa-help-trigger ml-2 w-5 h-5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-extrabold inline-flex items-center justify-center align-middle transition touch-manipulation";
+            btn.textContent = "?";
+            btn.title = "Guida";
+            btn.setAttribute("aria-label", "Guida");
+            btn.addEventListener("click", openModal);
+            el.parentElement.insertBefore(btn, el.nextSibling);
+          }
+        }
+      }
+
+      function initWelcome() {
+        var langBtns = document.querySelectorAll(".fa-w-lang");
+        for (var i = 0; i < langBtns.length; i++) {
+          langBtns[i].addEventListener("click", function () {
+            setModalLang(this.getAttribute("data-fa-lang"));
+          });
+        }
+
+        document.getElementById("fa-welcome-close").addEventListener("click", closeModal);
+        addHelpButton();
+
+        var seen = false;
+        try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
+        if (!seen) openModal();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initWelcome);
+      } else {
+        initWelcome();
+      }
+    })();
+  </script>
 </body>
 </html>
