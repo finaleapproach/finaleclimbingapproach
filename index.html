@@ -2572,5 +2572,74 @@ ${trkpts}
       }
     })();
   </script>
+<!-- Sposta il banner "Invia traccia GPX / Segnalazione" in fondo all'elenco falesie -->
+  <script>
+    (function () {
+      function spostaBannerCommunityInFondo() {
+        var btn = document.getElementById("submit-community-btn");
+        if (!btn || document.getElementById("fa-community-bottom-card")) return;
+
+        var aside = btn.closest("aside");
+        var panelBody = document.getElementById("panel-body");
+        if (!aside || !panelBody) return;
+
+        var bottomCard = document.createElement("div");
+        bottomCard.id = "fa-community-bottom-card";
+        bottomCard.style.cssText = "padding: 8px 16px 20px 16px;";
+
+        var parent = btn.parentElement;
+        if (parent && parent.tagName !== "HEADER" && parent.tagName !== "ASIDE") {
+          // Il pulsante è già dentro il riquadro azzurro
+          parent.classList.remove("mt-3", "mt-2.5");
+          bottomCard.appendChild(parent);
+        } else {
+          // Riquadro azzurro e pulsante sono separati dentro <header>
+          var prevBox = btn.previousElementSibling;
+          if (
+            prevBox &&
+            (prevBox.querySelector("#community-callout-text") ||
+              (prevBox.textContent || "").toLowerCase().indexOf("community") !== -1)
+          ) {
+            prevBox.classList.remove("mt-3", "mt-2.5");
+            bottomCard.appendChild(prevBox);
+          }
+          btn.classList.remove("mt-3", "mt-2.5");
+          btn.style.marginTop = "10px";
+          bottomCard.appendChild(btn);
+        }
+
+        // Inserisce il banner subito dopo l'elenco delle falesie
+        var scrollBox = document.getElementById("unified-sidebar-scroll");
+        if (scrollBox) {
+          scrollBox.appendChild(bottomCard);
+        } else {
+          var footer = aside.querySelector("footer");
+          if (footer) {
+            aside.insertBefore(bottomCard, footer);
+          } else {
+            aside.appendChild(bottomCard);
+          }
+        }
+
+        // Nasconde il banner quando apri la scheda di una singola falesia e lo rimostra nell'elenco
+        function aggiornaVisibilitaBanner() {
+          var inSchedaDettaglio = !!panelBody.querySelector("#back-to-list-btn");
+          bottomCard.style.display = inSchedaDettaglio ? "none" : "block";
+        }
+
+        if (typeof MutationObserver !== "undefined") {
+          var observer = new MutationObserver(aggiornaVisibilitaBanner);
+          observer.observe(panelBody, { childList: true });
+        }
+        aggiornaVisibilitaBanner();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", spostaBannerCommunityInFondo);
+      } else {
+        spostaBannerCommunityInFondo();
+      }
+    })();
+  </script>
 </body>
 </html>
