@@ -2656,7 +2656,7 @@ ${trkpts}
 
       // 1. Zoom automatico sulla traccia della falesia selezionata
       window.focusMapOnSelectedCrag = function (extraUserLatLng) {
-        if (typeof map === "undefined" || !state || !state.selectedId) return;
+        if (typeof map === "undefined" || typeof state === "undefined" || !state.selectedId) return;
         map.invalidateSize({ animate: false });
         var size = map.getSize();
         if (!size || size.x === 0 || size.y === 0) return;
@@ -2698,45 +2698,48 @@ ${trkpts}
         }
       };
 
-      // 2. Aggiorna elenco (senza descrizioni) e nuova scheda singola falesia (con foto in alto)
-      var origRenderSidebar = typeof renderSidebar === "function" ? renderSidebar : null;
+      // 2. Renderizza la nuova scheda della singola falesia (con foto in alto)
+      function buildMetricsHtml(trackData, metrics) {
+        return (
+          '<div class="flex items-center justify-between gap-2">' +
+            '<h3 class="text-sm font-extrabold text-slate-900">' + tr("trailTitle", "Avvicinamento & Traccia GPX") + '</h3>' +
+            '<span class="text-[11px] font-bold ' + (trackData.isOfficialGpx ? 'text-emerald-700' : 'text-slate-400') + '">' +
+              (trackData.isOfficialGpx ? '✓ ' + tr("gpxOfficialBadge", "GPX verificato") : tr("gpxFallbackBadge", "Solo coordinate parcheggio")) +
+            '</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-3 gap-2">' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricDist", "Distanza") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.distanceKm ? metrics.distanceKm + ' km' : '—') + '</div>' +
+            '</div>' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricElev", "Dislivello +") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.elevationGain !== null ? '+' + metrics.elevationGain + ' m' : '—') + '</div>' +
+            '</div>' +
+            '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricTime", "Tempo stimato") + '</div>' +
+              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.estimatedMinutes ? '~' + metrics.estimatedMinutes + ' min' : '—') + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
 
-      window.renderSidebar = async function () {
-        var panelBody = document.getElementById("panel-body");
+      function renderNewDetailView(crag, panelBody) {
         var controlsBar = document.getElementById("controls-bar");
         var communityCard =
           document.getElementById("fa-community-bottom-card") ||
           document.getElementById("community-bottom-card");
 
-        // Se NON è selezionata nessuna falesia: mostra elenco pulito senza descrizioni
-        if (!state || !state.selectedId) {
-          if (controlsBar) controlsBar.classList.remove("hidden");
-          if (communityCard) communityCard.style.display = "block";
-          if (origRenderSidebar) origRenderSidebar();
-          if (panelBody) {
-            panelBody.querySelectorAll(".crag-card p").forEach(function (p) {
-              p.remove();
-            });
-          }
-          return;
-        }
-
-        // Se È selezionata una falesia: mostra la nuova scheda dettagliata con foto in alto
-        var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-        if (!crag || !panelBody) return;
-
         if (controlsBar) controlsBar.classList.add("hidden");
         if (communityCard) communityCard.style.display = "none";
 
         var color = (typeof ZONE_COLORS !== "undefined" && ZONE_COLORS[crag.zona]) || "#0c4a6e";
-        var trackData = typeof loadCragTrack === "function"
-          ? await loadCragTrack(crag)
-          : { points: [], isOfficialGpx: false };
-        var metrics = typeof computeTrackMetrics === "function"
-          ? computeTrackMetrics(trackData.points)
+        var cachedTrack = (state.gpxCache && state.gpxCache[crag.id]) || { points: [], isOfficialGpx: false };
+        var initialMetrics = typeof computeTrackMetrics === "function"
+          ? computeTrackMetrics(cachedTrack.points)
           : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
-        var isVerified = crag.dataVerifica && crag.dataVerifica.toLowerCase().indexOf("verificare") === -1;
 
+        var isVerified = crag.dataVerifica && crag.dataVerifica.toLowerCase().indexOf("verificare") === -1;
         var navUrl =
           "https://www.google.com/maps/dir/?api=1&destination=" +
           crag.parcheggioCoords[0] + "," + crag.parcheggioCoords[1] + "&travelmode=driving";
@@ -2810,25 +2813,8 @@ ${trkpts}
             '</div>' +
 
             '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<h3 class="text-sm font-extrabold text-slate-900">' + tr("trailTitle", "Avvicinamento & Traccia GPX") + '</h3>' +
-                '<span class="text-[11px] font-bold ' + (trackData.isOfficialGpx ? 'text-emerald-700' : 'text-slate-400') + '">' +
-                  (trackData.isOfficialGpx ? '✓ ' + tr("gpxOfficialBadge", "GPX verificato") : tr("gpxFallbackBadge", "Solo coordinate parcheggio")) +
-                '</span>' +
-              '</div>' +
-              '<div class="grid grid-cols-3 gap-2">' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricDist", "Distanza") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.distanceKm ? metrics.distanceKm + ' km' : '—') + '</div>' +
-                '</div>' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricElev", "Dislivello +") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.elevationGain !== null ? '+' + metrics.elevationGain + ' m' : '—') + '</div>' +
-                '</div>' +
-                '<div class="rounded-xl bg-limestone border border-stoneBorder p-2.5 text-center">' +
-                  '<div class="text-[10px] font-bold uppercase text-slate-400">' + tr("metricTime", "Tempo stimato") + '</div>' +
-                  '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.estimatedMinutes ? '~' + metrics.estimatedMinutes + ' min' : '—') + '</div>' +
-                '</div>' +
+              '<div id="fa-detail-metrics-box" class="space-y-3">' +
+                buildMetricsHtml(cachedTrack, initialMetrics) +
               '</div>' +
               (crag.bivioCritico
                 ? '<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2.5">' +
@@ -2865,7 +2851,7 @@ ${trkpts}
         document.getElementById("back-to-list-btn").addEventListener("click", function () {
           state.selectedId = null;
           if (typeof activeCragLayer !== "undefined") activeCragLayer.clearLayers();
-          renderSidebar();
+          if (typeof renderSidebar === "function") renderSidebar();
           if (typeof renderOverviewMarkers === "function") renderOverviewMarkers();
           var scrollBox = document.getElementById("unified-sidebar-scroll") || document.getElementById("sidebar-scroll");
           if (scrollBox) scrollBox.scrollTop = 0;
@@ -2894,9 +2880,59 @@ ${trkpts}
         panelBody.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
           btn.addEventListener("click", openFeedback);
         });
-      };
 
-      // 3. Assicura lo zoom sulla traccia quando attivi GPS Live o passi alla Mappa
+        // Carica i dati GPX e aggiorna distanza/dislivello/tempo
+        if (typeof loadCragTrack === "function") {
+          loadCragTrack(crag).then(function (trackData) {
+            if (state.selectedId !== crag.id) return;
+            var box = document.getElementById("fa-detail-metrics-box");
+            if (!box) return;
+            var metrics = typeof computeTrackMetrics === "function"
+              ? computeTrackMetrics(trackData.points)
+              : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
+            box.innerHTML = buildMetricsHtml(trackData, metrics);
+          });
+        }
+      }
+
+      // 3. Intercetta automaticamente ogni cambio nel pannello (elenco vs falesia selezionata)
+      var panelBodyEl = document.getElementById("panel-body");
+      var panelObserver = null;
+
+      function syncPanelUI() {
+        if (!panelBodyEl) return;
+        if (panelObserver) panelObserver.disconnect();
+
+        if (typeof state !== "undefined" && state.selectedId) {
+          var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
+          if (crag) {
+            renderNewDetailView(crag, panelBodyEl);
+          }
+        } else {
+          var controlsBar = document.getElementById("controls-bar");
+          var communityCard =
+            document.getElementById("fa-community-bottom-card") ||
+            document.getElementById("community-bottom-card");
+          if (controlsBar) controlsBar.classList.remove("hidden");
+          if (communityCard) communityCard.style.display = "block";
+
+          // Toglie le descrizioni dall'elenco iniziale
+          panelBodyEl.querySelectorAll(".crag-card p").forEach(function (p) {
+            p.remove();
+          });
+        }
+
+        if (panelObserver) {
+          panelObserver.observe(panelBodyEl, { childList: true });
+        }
+      }
+
+      if (panelBodyEl && typeof MutationObserver !== "undefined") {
+        panelObserver = new MutationObserver(syncPanelUI);
+        syncPanelUI();
+      }
+
+      // 4. Assicura lo zoom sulla traccia quando attivi GPS Live o passi alla Mappa
       var origToggleGps = typeof toggleGpsLive === "function" ? toggleGpsLive : null;
       if (origToggleGps) {
         window.toggleGpsLive = function () {
@@ -2928,9 +2964,6 @@ ${trkpts}
           }
         };
       }
-
-      // Applica subito l'elenco compatto al caricamento
-      if (typeof renderSidebar === "function") renderSidebar();
     })();
   </script>
 </body>
