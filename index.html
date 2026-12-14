@@ -52,12 +52,18 @@
       color: #0f172a;
       overscroll-behavior: none;
     }
+
     #map {
       touch-action: none;
     }
+
     .crag-fixed-dot-icon {
       background: transparent !important;
       border: none !important;
+    }
+
+    .leaflet-tile-container img {
+      image-rendering: -webkit-optimize-contrast;
     }
 
     /* Popup Leaflet curati e leggibili */
@@ -325,6 +331,8 @@
     <!-- =================================================================== -->
     <main id="map-pane" class="hidden md:block relative flex-1 h-full w-full z-0">
       <div id="map" class="h-full w-full bg-slate-200"></div>
+
+      <!-- Pulsante Bussola (compare quando ruoti la mappa a due dita) -->
       <button
         id="compass-reset-btn"
         type="button"
@@ -541,6 +549,94 @@
       </div>
     </div>
 
+    <!-- =================================================================== -->
+    <!-- MODALE 3: AVVISO INIZIALE DI BENVENUTO + TASTO "?" GUIDA            -->
+    <!-- =================================================================== -->
+    <div
+      id="fa-welcome-modal"
+      class="hidden fixed inset-0 z-[2600] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fa-welcome-title"
+    >
+      <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="px-6 pt-5 pb-5 bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">
+              Finale Ligure • Outdoor &amp; Climbing
+            </span>
+
+            <div class="flex items-center bg-black/20 p-0.5 rounded-xl" role="group">
+              <button type="button" data-fa-lang="it" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-sky-900 transition">IT</button>
+              <button type="button" data-fa-lang="en" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">EN</button>
+              <button type="button" data-fa-lang="de" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">DE</button>
+              <button type="button" data-fa-lang="fr" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">FR</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-white" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>
+              </svg>
+            </div>
+            <div>
+              <h2 id="fa-welcome-title" class="text-xl font-extrabold tracking-tight leading-tight">Finale Approach</h2>
+              <p id="fa-w-subtitle" class="text-xs text-sky-100 mt-0.5 leading-snug">
+                Tracce GPX verificate e accessi alle falesie di Finale Ligure.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed select-text">
+          <div class="flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-xl bg-sky-100 text-sky-900 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</div>
+            <div>
+              <h3 id="fa-w-s1-t" class="font-extrabold text-slate-900 text-sm">Scegli la falesia o l'area</h3>
+              <p id="fa-w-s1-d" class="mt-0.5">
+                Esplora le <strong>12 aree del Finalese</strong> sulla mappa topografica ruotabile a due dita, oppure filtra per nome ed esposizione al sole.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</div>
+            <div>
+              <h3 id="fa-w-s2-t" class="font-extrabold text-slate-900 text-sm">Parcheggio, GPX e GPS Live</h3>
+              <p id="fa-w-s2-d" class="mt-0.5">
+                Vai al parcheggio con il navigatore, poi segui la traccia direttamente dal sito con <strong>GPS Live</strong> (assicurati di aver abilitato la geolocalizzazione per il browser) oppure scarica gratuitamente il file <strong>.GPX</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</div>
+            <div>
+              <h3 id="fa-w-s3-t" class="font-extrabold text-slate-900 text-sm">Contribuisci alla community</h3>
+              <p id="fa-w-s3-d" class="mt-0.5">
+                Progetto gratuito e senza registrazione: invia nuove tracce GPX o segnala bivi, parcheggi e divieti stagionali.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200">
+          <button
+            id="fa-welcome-close"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-2xl bg-sky-900 hover:bg-sky-950 active:scale-[0.99] text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 touch-manipulation"
+          >
+            <span id="fa-w-cta">Inizia ad esplorare</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notification (Messaggi rapidi non invasivi) -->
     <div
       id="toast"
@@ -554,13 +650,14 @@
     </div>
   </div>
 
-  <!-- Leaflet JavaScript -->
+  <!-- Leaflet JavaScript + Plugin Rotazione a Due Dita -->
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+
   <script>
     /* =========================================================================
        CONFIGURAZIONE RAPIDA (QUI AGGIUNGI FALESIE, TRACCE GPX E FOTO)
@@ -584,7 +681,7 @@
     };
 
     // Elenco falesie (aggiungi qui i nuovi settori copiando un blocco)
-    const FALESIE = [   
+    const FALESIE = [
       {
         id: "tempio-del-vento",
         nome: "Tempio del Vento",
@@ -601,7 +698,7 @@
         },
         note: "Falesia molto ampia (Settore Sinistro e Destro) completamente richiodata e ampliata con oltre 60 tiri dal 5b al 7b+ (molte vie tra il 6a e il 6c+) su ottima roccia. Avvicinamento di circa 20 minuti; ricezione cellulare assente in parete."
       },
-    {
+      {
         id: "casa-del-vacche",
         nome: "Casa del Vacchè",
         zona: "Valle Sciusa e Valle Ponci",
@@ -815,8 +912,7 @@
           [44.1958, 8.4201, 40],
           [44.1964, 8.4209, 55]
         ]
-      },
-     
+      }
     ];
 
     /* =========================================================================
@@ -848,6 +944,7 @@
         resetFilters: "Ripristina tutti i filtri",
         backToList: "Torna all’elenco",
         viewOnMap: "Vedi traccia su Mappa",
+        openCragPopupBtn: "Apri scheda falesia →",
         photoSoon: "Foto in arrivo",
         distance: "Distanza",
         elevation: "Dislivello",
@@ -924,6 +1021,7 @@
         resetFilters: "Reset all filters",
         backToList: "Back to list",
         viewOnMap: "View track on Map",
+        openCragPopupBtn: "Open crag details →",
         photoSoon: "Photo coming soon",
         distance: "Distance",
         elevation: "Elev. gain",
@@ -1000,6 +1098,7 @@
         resetFilters: "Alle Filter zurücksetzen",
         backToList: "Zurück zur Liste",
         viewOnMap: "Track auf Karte zeigen",
+        openCragPopupBtn: "Sektor-Details öffnen →",
         photoSoon: "Foto folgt",
         distance: "Distanz",
         elevation: "Höhenm.",
@@ -1076,6 +1175,7 @@
         resetFilters: "Réinitialiser les filtres",
         backToList: "Retour à la liste",
         viewOnMap: "Voir la trace sur la Carte",
+        openCragPopupBtn: "Ouvrir la fiche falaise →",
         photoSoon: "Photo à venir",
         distance: "Distance",
         elevation: "Dénivelé",
@@ -1185,7 +1285,7 @@
     const legendSummaryLabel = document.getElementById('legend-summary-label');
 
     /* =========================================================================
-       INIZIALIZZAZIONE MAPPA LEAFLET & LAYER CARTOGRAFICI
+       INIZIALIZZAZIONE MAPPA LEAFLET & ROTAZIONE CON DUE DITA
     ========================================================================= */
     const map = L.map('map', {
       center: [44.199, 8.345],
@@ -1198,6 +1298,7 @@
 
     const compassResetBtn = document.getElementById('compass-reset-btn');
     const compassNeedleIcon = document.getElementById('compass-needle-icon');
+
     function updateCompassRotation() {
       if (!compassResetBtn || !compassNeedleIcon || typeof map.getBearing !== 'function') return;
       const bearing = map.getBearing();
@@ -1214,6 +1315,7 @@
         if (renderer && typeof renderer._update === 'function') renderer._update();
       } catch (e) {}
     }
+
     map.on('rotate', updateCompassRotation);
     if (compassResetBtn) {
       compassResetBtn.addEventListener('click', () => {
@@ -1222,11 +1324,7 @@
           updateCompassRotation();
         }
       });
-
-    // Nitidezza extra per schermi Retina (iPhone / iPad)
-    const retinaStyle = document.createElement("style");
-    retinaStyle.textContent = ".leaflet-tile-container img { image-rendering: -webkit-optimize-contrast; }";
-    document.head.appendChild(retinaStyle);
+    }
 
     // Layer cartografici ad alta definizione con supporto schermi Retina (@2x)
     const reliefLayerHD = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
@@ -1253,41 +1351,7 @@
       })
     };
 
-    // Sovrapposizione opzionale sentieri escursionistici ufficiali (CAI / FIE)
-    const hikingTrailsLayer = L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png", {
-      maxNativeZoom: 18,
-      maxZoom: 20,
-      detectRetina: true,
-      opacity: 0.85,
-      attribution: '&copy; Waymarked Trails'
-    });
-
     tileLayers.topo.addTo(map);
-
-    map.on("layeradd", function (e) {
-      if (state.trailsOverlayActive && e.layer !== hikingTrailsLayer && typeof hikingTrailsLayer.bringToFront === "function") {
-        hikingTrailsLayer.bringToFront();
-      }
-    });
-
-    const trailsOverlayBtn = document.getElementById("trails-overlay-btn");
-    if (trailsOverlayBtn && !trailsOverlayBtn.dataset.bound) {
-      trailsOverlayBtn.dataset.bound = "true";
-      trailsOverlayBtn.addEventListener("click", function () {
-        state.trailsOverlayActive = !state.trailsOverlayActive;
-        trailsOverlayBtn.setAttribute("aria-pressed", String(state.trailsOverlayActive));
-        if (state.trailsOverlayActive) {
-          hikingTrailsLayer.addTo(map);
-          hikingTrailsLayer.bringToFront();
-          trailsOverlayBtn.classList.remove("bg-white/95", "text-slate-700", "border-stoneBorder");
-          trailsOverlayBtn.classList.add("bg-rose-600", "text-white", "border-rose-600");
-        } else {
-          map.removeLayer(hikingTrailsLayer);
-          trailsOverlayBtn.classList.remove("bg-rose-600", "text-white", "border-rose-600");
-          trailsOverlayBtn.classList.add("bg-white/95", "text-slate-700", "border-stoneBorder");
-        }
-      });
-    }
 
     const overviewLayerGroup = L.layerGroup().addTo(map);
     const activeTrackLayerGroup = L.layerGroup().addTo(map);
@@ -1329,8 +1393,7 @@
       if (el) el.classList.add('hidden');
     }
 
-    // Chiusura modali con click sullo sfondo o tasto Esc
-    ['community-modal', 'disclaimer-modal'].forEach((modalId) => {
+    ['community-modal', 'disclaimer-modal', 'fa-welcome-modal'].forEach((modalId) => {
       const modalEl = document.getElementById(modalId);
       if (modalEl) {
         modalEl.addEventListener('click', (e) => {
@@ -1343,10 +1406,10 @@
       if (e.key === 'Escape') {
         closeModal('community-modal');
         closeModal('disclaimer-modal');
+        closeModal('fa-welcome-modal');
       }
     });
 
-    // Pulsante Comunitario (apre Tally in nuova scheda oppure modale info)
     document.getElementById('submit-community-btn').addEventListener('click', () => {
       if (LINK_MODULO_INVIO && LINK_MODULO_INVIO.trim() !== '') {
         window.open(LINK_MODULO_INVIO.trim(), '_blank', 'noopener,noreferrer');
@@ -1355,12 +1418,10 @@
       }
     });
 
-    // Pulsante Disclaimer nel footer
     document.getElementById('open-disclaimer-footer-btn').addEventListener('click', () => {
       openModal('disclaimer-modal');
     });
 
-    // Switch Mobile Elenco <-> Mappa
     function setMobileTab(tab) {
       if (window.innerWidth >= 768) return;
 
@@ -1398,7 +1459,6 @@
       }
     });
 
-    // Selettore dropdown Zone
     legendToggleBtn.addEventListener('click', () => {
       state.legendOpen = !state.legendOpen;
       legendContent.classList.toggle('hidden', !state.legendOpen);
@@ -1464,7 +1524,6 @@
 
       document.documentElement.lang = lang;
 
-      // Aggiorna testi statici UI
       document.getElementById('header-subtitle').textContent = t('subtitle');
       document.getElementById('mobile-tab-list').textContent = t('tabList');
       document.getElementById('mobile-tab-map').textContent = t('tabMap');
@@ -1476,14 +1535,12 @@
       document.getElementById('exposure-filter-label').textContent = t('expLabel');
       document.getElementById('footer-disclaimer-label').textContent = t('footerDisclaimer');
 
-      // Aggiorna etichette layer mappa
       const layerLabels = { topo: t('layerTopo'), satellite: t('layerSat'), osm: t('layerOsm') };
       document.querySelectorAll('.layer-btn').forEach((btn) => {
         const key = btn.getAttribute('data-layer');
         if (layerLabels[key]) btn.textContent = layerLabels[key];
       });
 
-      // Aggiorna stato pulsanti lingua (desktop & mobile)
       const mobileSelect = document.getElementById('mobile-lang-select');
       if (mobileSelect) mobileSelect.value = lang;
 
@@ -1498,6 +1555,7 @@
       renderExposurePills();
       renderZoneLegend();
       renderPanel();
+      renderOverviewMarkers();
 
       if (state.selectedCragId) {
         const crag = FALESIE.find((c) => c.id === state.selectedCragId);
@@ -1548,7 +1606,6 @@
 
       const distanceKm = (totalMeters / 1000).toFixed(2);
       const elevGainM = Math.round(elevGain);
-      // Stima tempo camminata CAI: ~3.5 km/h orizzontale + 350 m/h di dislivello
       const walkHours = (totalMeters / 3500) + (elevGain / 350);
       const walkMin = Math.max(3, Math.round(walkHours * 60));
 
@@ -1558,7 +1615,9 @@
     function parseGpxXml(xmlText) {
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
-      const trkpts = Array.from(xmlDoc.getElementsByTagName('trkpt'));
+      let trkpts = Array.from(xmlDoc.getElementsByTagName('trkpt'));
+      if (!trkpts.length) trkpts = Array.from(xmlDoc.getElementsByTagName('rtept'));
+      if (!trkpts.length) trkpts = Array.from(xmlDoc.getElementsByTagName('wpt'));
       const points = [];
 
       trkpts.forEach((pt) => {
@@ -1579,7 +1638,6 @@
         return state.loadedTracks[crag.id];
       }
 
-      // Prova a caricare il file .gpx esterno (es. tracce/rocca-di-perti-centrale.gpx)
       if (crag.gpxFile && window.location.protocol.startsWith('http')) {
         try {
           const response = await fetch(encodeURI(crag.gpxFile));
@@ -1669,73 +1727,7 @@
       legendToggleBtn.setAttribute('aria-expanded', 'false');
 
       renderZoneLegend();
-      function getCragEndpointCoords(crag) {
-      const loaded = state.loadedTracks[crag.id];
-      if (loaded && loaded.points && loaded.points.length >= 2) {
-        const lastGpxPt = loaded.points[loaded.points.length - 1];
-        return [lastGpxPt[0], lastGpxPt[1]];
-      }
-      if (crag.tracciaDemo && crag.tracciaDemo.length > 0) {
-        const lastDemoPt = crag.tracciaDemo[crag.tracciaDemo.length - 1];
-        return [lastDemoPt[0], lastDemoPt[1]];
-      }
-      return crag.parcheggioCoords;
-    }
-
-    function openCragFromMapPopup(cragId) {
-      map.closePopup();
-      selectCrag(cragId);
-      if (window.innerWidth < 768) {
-        setMobileTab('list');
-      }
-    }
-
-    function renderOverviewMarkers() {
-      overviewLayerGroup.clearLayers();
-      const visibleCrags = getFilteredCrags();
-
-      visibleCrags.forEach((crag) => {
-        const color = getZoneColor(crag.zona);
-        const isSelected = state.selectedCragId === crag.id;
-        const coords = getCragEndpointCoords(crag);
-        const size = isSelected ? 22 : 18;
-        const borderWidth = isSelected ? 3 : 2.5;
-
-        const marker = L.marker([coords[0], coords[1]], {
-          icon: L.divIcon({
-            className: 'crag-fixed-dot-icon',
-            html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${borderWidth}px solid #ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.38);box-sizing:border-box;"></div>`,
-            iconSize: [size, size],
-            iconAnchor: [size / 2, size / 2],
-            popupAnchor: [0, -(size / 2)]
-          }),
-          zIndexOffset: isSelected ? 600 : 300
-        });
-
-        const popupHtml = `
-          <div style="min-width:190px;max-width:235px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:${color};margin-bottom:3px;">
-              <span style="width:8px;height:8px;border-radius:9999px;background:${color};flex-shrink:0;"></span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crag.zona}</span>
-            </div>
-            <div style="font-size:14px;font-weight:800;color:#0f172a;line-height:1.25;">${crag.nome}</div>
-            <div style="font-size:11px;color:#475569;margin-top:4px;">
-              ☀ ${t('expShortPrefix')} <strong>${translateExposureValue(crag.esposizione)}</strong>
-            </div>
-            <button
-              type="button"
-              onclick="openCragFromMapPopup('${crag.id}')"
-              style="margin-top:9px;width:100%;padding:8px 10px;border-radius:10px;background:#0c4a6e;color:#ffffff;font-weight:700;font-size:12px;border:none;cursor:pointer;"
-            >
-              Apri scheda falesia →
-            </button>
-          </div>
-        `;
-
-        marker.bindPopup(popupHtml, { closeButton: true, offset: [0, -2] });
-        marker.addTo(overviewLayerGroup);
-      });
-    }
+      renderOverviewMarkers();
       renderPanel();
       if (!state.selectedCragId) fitVisibleCrags();
     }
@@ -1743,7 +1735,6 @@
     function renderZoneLegend() {
       const zoneNames = Object.keys(ZONE);
 
-      // Aggiorna etichetta compatta sul pulsante dropdown
       if (state.selectedZone === 'TUTTE') {
         legendSummaryLabel.innerHTML = t('allAreasCount')(zoneNames.length);
       } else {
@@ -1801,8 +1792,29 @@
     }
 
     /* =========================================================================
-       RENDERING MAPPA: MARKER PANORAMICI & TRACCIA ATTIVA
+       RENDERING MAPPA: PALLINI FISSI ALLA FINE DEL GPX & POPUP INFORMATIVO
     ========================================================================= */
+    function getCragEndpointCoords(crag) {
+      const loaded = state.loadedTracks[crag.id];
+      if (loaded && loaded.points && loaded.points.length >= 2) {
+        const lastGpxPt = loaded.points[loaded.points.length - 1];
+        return [lastGpxPt[0], lastGpxPt[1]];
+      }
+      if (crag.tracciaDemo && crag.tracciaDemo.length > 0) {
+        const lastDemoPt = crag.tracciaDemo[crag.tracciaDemo.length - 1];
+        return [lastDemoPt[0], lastDemoPt[1]];
+      }
+      return crag.parcheggioCoords;
+    }
+
+    function openCragFromMapPopup(cragId) {
+      map.closePopup();
+      selectCrag(cragId);
+      if (window.innerWidth < 768) {
+        setMobileTab('list');
+      }
+    }
+
     function renderOverviewMarkers() {
       overviewLayerGroup.clearLayers();
       const visibleCrags = getFilteredCrags();
@@ -1810,25 +1822,42 @@
       visibleCrags.forEach((crag) => {
         const color = getZoneColor(crag.zona);
         const isSelected = state.selectedCragId === crag.id;
-        const coords = (crag.tracciaDemo && crag.tracciaDemo.length > 0)
-          ? crag.tracciaDemo[crag.tracciaDemo.length - 1]
-          : crag.parcheggioCoords;
+        const coords = getCragEndpointCoords(crag);
+        const size = isSelected ? 22 : 18;
+        const borderWidth = isSelected ? 3 : 2.5;
 
-        const marker = L.circleMarker([coords[0], coords[1]], {
-          radius: isSelected ? 10 : 8,
-          fillColor: color,
-          color: '#ffffff',
-          weight: isSelected ? 3 : 2.5,
-          opacity: 1,
-          fillOpacity: 0.95
+        const marker = L.marker([coords[0], coords[1]], {
+          icon: L.divIcon({
+            className: 'crag-fixed-dot-icon',
+            html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${borderWidth}px solid #ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.38);box-sizing:border-box;"></div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            popupAnchor: [0, -(size / 2)]
+          }),
+          zIndexOffset: isSelected ? 600 : 300
         });
 
-        marker.bindTooltip(`<strong>${crag.nome}</strong><br/><span style="font-size:11px;color:#475569">${crag.zona}</span>`, {
-          direction: 'top',
-          offset: [0, -8]
-        });
+        const popupHtml = `
+          <div style="min-width:190px;max-width:235px;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:${color};margin-bottom:3px;">
+              <span style="width:8px;height:8px;border-radius:9999px;background:${color};flex-shrink:0;"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crag.zona}</span>
+            </div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;line-height:1.25;">${crag.nome}</div>
+            <div style="font-size:11px;color:#475569;margin-top:4px;">
+              ☀ ${t('expShortPrefix')} <strong>${translateExposureValue(crag.esposizione)}</strong>
+            </div>
+            <button
+              type="button"
+              onclick="openCragFromMapPopup('${crag.id}')"
+              style="margin-top:9px;width:100%;padding:8px 10px;border-radius:10px;background:#0c4a6e;color:#ffffff;font-weight:700;font-size:12px;border:none;cursor:pointer;"
+            >
+              ${t('openCragPopupBtn')}
+            </button>
+          </div>
+        `;
 
-        marker.on('click', () => selectCrag(crag.id));
+        marker.bindPopup(popupHtml, { closeButton: true, offset: [0, -2] });
         marker.addTo(overviewLayerGroup);
       });
     }
@@ -1942,7 +1971,6 @@
         return;
       }
 
-      // Raggruppamento per zona rispettando l'ordine ufficiale delle 12 zone
       const grouped = {};
       Object.keys(ZONE).forEach((z) => { grouped[z] = []; });
       filtered.forEach((crag) => {
@@ -2004,17 +2032,14 @@
       const elevLabel = isLoading ? '...' : `+${trackData.elevGainM} m`;
       const timeLabel = isLoading ? '...' : `~${trackData.walkMin} min`;
       const sourceNote = trackData
-        ? (trackData.source === 'gpx'
-            ? t('sourceGpx')
-            : t('sourceDemo'))
+        ? (trackData.source === 'gpx' ? t('sourceGpx') : t('sourceDemo'))
         : t('sourceLoading');
 
-      // Blocco foto falesia (mostrato se il campo crag.foto è valorizzato, con fallback pulito finché non carichi l'immagine su GitHub)
       const fallbackPhotoUrl = `https://placehold.co/800x450/e2e8f0/475569?text=${encodeURIComponent(crag.nome + ' — ' + t('photoSoon'))}`;
       const photoBlockHTML = crag.foto ? `
         <div class="relative w-full aspect-[16/9] bg-slate-100 overflow-hidden border-b border-stoneBorder">
           <img
-            src="${crag.foto}"
+            src="${encodeURI(crag.foto)}"
             alt="${crag.nome}"
             loading="lazy"
             onerror="this.onerror=null;this.src='${fallbackPhotoUrl}';"
@@ -2442,32 +2467,16 @@ ${trkpts}
     });
 
     /* =========================================================================
-       AVVIO INIZIALE DELL'APPLICAZIONE
+       SCORRIMENTO UNICO FLUIDO PER SAFARI IPADOS / IOS
     ========================================================================= */
-    setLanguage(state.lang);
-    renderOverviewMarkers();
-    fitVisibleCrags();
-      Promise.all(
-      FALESIE.map((crag) => loadTrackForCrag(crag).catch(() => {}))
-    ).then(() => {
-      renderOverviewMarkers();
-      if (!state.selectedCragId) fitVisibleCrags();
-    });
-    if (window.innerWidth < 768) {
-      setMobileTab('list');
-    }
-  </script>
-  <script>
     (function () {
       function attivaScorrimentoUnicoSafari() {
-        // Sblocca lo scorrimento touch interno su Safari iPadOS/iOS
         document.documentElement.style.overscrollBehavior = "auto";
         document.body.style.overscrollBehavior = "auto";
 
         var aside = document.querySelector("aside");
         if (!aside || document.getElementById("unified-sidebar-scroll")) return;
 
-        // Adatta l'altezza alla barra dinamica di Safari su iPad/iPhone
         if (aside.parentElement && CSS && CSS.supports && CSS.supports("height", "100dvh")) {
           aside.parentElement.style.height = "100dvh";
         }
@@ -2513,8 +2522,6 @@ ${trkpts}
           if (!btn) return;
           var txt = (btn.textContent || "").toLowerCase();
           if (
-            btn.hasAttribute("data-crag-id") ||
-            btn.classList.contains("crag-card") ||
             txt.indexOf("elenco") !== -1 ||
             txt.indexOf("list") !== -1 ||
             txt.indexOf("liste") !== -1 ||
@@ -2533,96 +2540,10 @@ ${trkpts}
         attivaScorrimentoUnicoSafari();
       }
     })();
-  </script>
-  <!-- ===================================================================== -->
-  <!-- 1. AVVISO INIZIALE DI BENVENUTO + TASTO "?" GUIDA                     -->
-  <!-- ===================================================================== -->
-  <div
-    id="fa-welcome-modal"
-    class="hidden fixed inset-0 z-[1300] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="fa-welcome-title"
-  >
-    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="px-6 pt-5 pb-5 bg-gradient-to-br from-sky-900 via-sky-800 to-sky-700 text-white">
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">
-            Finale Ligure • Outdoor &amp; Climbing
-          </span>
 
-          <div class="flex items-center bg-black/20 p-0.5 rounded-xl" role="group">
-            <button type="button" data-fa-lang="it" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-white text-sky-900 transition">IT</button>
-            <button type="button" data-fa-lang="en" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">EN</button>
-            <button type="button" data-fa-lang="de" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">DE</button>
-            <button type="button" data-fa-lang="fr" class="fa-w-lang px-2 py-0.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white transition">FR</button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 text-white" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-              <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>
-            </svg>
-          </div>
-          <div>
-            <h2 id="fa-welcome-title" class="text-xl font-extrabold tracking-tight leading-tight">Finale Approach</h2>
-            <p id="fa-w-subtitle" class="text-xs text-sky-100 mt-0.5 leading-snug">
-              Tracce GPX verificate e accessi alle falesie di Finale Ligure.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed select-text">
-        <div class="flex items-start gap-3.5">
-          <div class="w-7 h-7 rounded-xl bg-sky-100 text-sky-900 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</div>
-          <div>
-            <h3 id="fa-w-s1-t" class="font-extrabold text-slate-900 text-sm">Scegli la falesia o l'area</h3>
-            <p id="fa-w-s1-d" class="mt-0.5">
-              Esplora le <strong>12 aree del Finalese</strong> sulla mappa topografica ruotabile a due dita, oppure filtra per nome ed esposizione al sole.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-3.5">
-          <div class="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</div>
-          <div>
-            <h3 id="fa-w-s2-t" class="font-extrabold text-slate-900 text-sm">Parcheggio, GPX e GPS Live</h3>
-            <p id="fa-w-s2-d" class="mt-0.5">
-              Vai al parcheggio con il navigatore, poi segui la traccia direttamente dal sito con <strong>GPS Live</strong> (assicurati di aver abilitato la geolocalizzazione per il browser) oppure scarica gratuitamente il file <strong>.GPX</strong>.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-3.5">
-          <div class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</div>
-          <div>
-            <h3 id="fa-w-s3-t" class="font-extrabold text-slate-900 text-sm">Contribuisci alla community</h3>
-            <p id="fa-w-s3-d" class="mt-0.5">
-              Progetto gratuito e senza registrazione: invia nuove tracce GPX o segnala bivi, parcheggi e divieti stagionali.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200">
-        <button
-          id="fa-welcome-close"
-          type="button"
-          class="w-full py-3.5 px-4 rounded-2xl bg-sky-900 hover:bg-sky-950 active:scale-[0.99] text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 touch-manipulation"
-        >
-          <span id="fa-w-cta">Inizia ad esplorare</span>
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script>
+    /* =========================================================================
+       AVVISO INIZIALE DI BENVENUTO + TASTO "?" GUIDA
+    ========================================================================= */
     (function () {
       var STORAGE_KEY = "finale_approach_welcome_v1";
       var TEXTS = {
@@ -2688,484 +2609,62 @@ ${trkpts}
         }
       }
 
-      function openModal() {
-        var activePageLang = document.querySelector(".lang-btn.bg-sea, .lang-btn.text-white");
-        var initialLang = activePageLang ? activePageLang.getAttribute("data-lang") : "it";
-        setModalLang(initialLang || "it");
-        document.getElementById("fa-welcome-modal").classList.remove("hidden");
+      function openWelcomeModal() {
+        setModalLang(state.lang || "it");
+        openModal("fa-welcome-modal");
       }
 
-      function closeModal() {
-        document.getElementById("fa-welcome-modal").classList.add("hidden");
+      function closeWelcomeModal() {
+        closeModal("fa-welcome-modal");
         try { localStorage.setItem(STORAGE_KEY, "1"); } catch (e) {}
       }
 
-      function addHelpButton() {
-        var titles = document.querySelectorAll("h1, span");
-        for (var i = 0; i < titles.length; i++) {
-          var el = titles[i];
-          if ((el.textContent || "").trim() === "Finale Approach" && el.parentElement && !el.parentElement.querySelector(".fa-help-trigger")) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "fa-help-trigger ml-2 w-5 h-5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-extrabold inline-flex items-center justify-center align-middle transition touch-manipulation";
-            btn.textContent = "?";
-            btn.title = "Guida";
-            btn.setAttribute("aria-label", "Guida");
-            btn.addEventListener("click", openModal);
-            el.parentElement.insertBefore(btn, el.nextSibling);
-          }
+      var titles = document.querySelectorAll("h1, span");
+      for (var i = 0; i < titles.length; i++) {
+        var el = titles[i];
+        if ((el.textContent || "").trim() === "Finale Approach" && el.parentElement && !el.parentElement.querySelector(".fa-help-trigger")) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fa-help-trigger ml-2 w-5 h-5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-extrabold inline-flex items-center justify-center align-middle transition touch-manipulation";
+          btn.textContent = "?";
+          btn.title = "Guida";
+          btn.setAttribute("aria-label", "Guida");
+          btn.addEventListener("click", openWelcomeModal);
+          el.parentElement.insertBefore(btn, el.nextSibling);
         }
       }
 
       var langBtns = document.querySelectorAll(".fa-w-lang");
-      for (var i = 0; i < langBtns.length; i++) {
-        langBtns[i].addEventListener("click", function () {
+      for (var j = 0; j < langBtns.length; j++) {
+        langBtns[j].addEventListener("click", function () {
           setModalLang(this.getAttribute("data-fa-lang"));
         });
       }
 
-      document.getElementById("fa-welcome-close").addEventListener("click", closeModal);
-      addHelpButton();
+      document.getElementById("fa-welcome-close").addEventListener("click", closeWelcomeModal);
 
       var seen = false;
       try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
-      if (!seen) openModal();
+      if (!seen) openWelcomeModal();
     })();
-  </script>
 
-  <!-- ===================================================================== -->
-  <!-- 2. SPOSTA BANNER COMMUNITY IN FONDO ALL'ELENCO FALESIE                 -->
-  <!-- ===================================================================== -->
-  <script>
-    (function () {
-      var btn = document.getElementById("submit-community-btn");
-      if (!btn || document.getElementById("fa-community-bottom-card")) return;
+    /* =========================================================================
+       AVVIO INIZIALE DELL'APPLICAZIONE & PRECARICAMENTO TRACCE GPX
+    ========================================================================= */
+    setLanguage(state.lang);
+    renderOverviewMarkers();
+    fitVisibleCrags();
 
-      var aside = btn.closest("aside");
-      var panelBody = document.getElementById("panel-body");
-      if (!aside || !panelBody) return;
+    Promise.all(
+      FALESIE.map((crag) => loadTrackForCrag(crag).catch(() => {}))
+    ).then(() => {
+      renderOverviewMarkers();
+      if (!state.selectedCragId) fitVisibleCrags();
+    });
 
-      var bottomCard = document.createElement("div");
-      bottomCard.id = "fa-community-bottom-card";
-      bottomCard.style.cssText = "padding: 8px 16px 20px 16px;";
-
-      var parent = btn.parentElement;
-      if (parent && parent.tagName !== "HEADER" && parent.tagName !== "ASIDE") {
-        parent.classList.remove("mt-3", "mt-2.5");
-        bottomCard.appendChild(parent);
-      } else {
-        var prevBox = btn.previousElementSibling;
-        if (prevBox && (prevBox.querySelector("#community-callout-text") || (prevBox.textContent || "").toLowerCase().indexOf("community") !== -1)) {
-          prevBox.classList.remove("mt-3", "mt-2.5");
-          bottomCard.appendChild(prevBox);
-        }
-        btn.classList.remove("mt-3", "mt-2.5");
-        btn.style.marginTop = "10px";
-        bottomCard.appendChild(btn);
-      }
-
-      var scrollBox = document.getElementById("unified-sidebar-scroll");
-      if (scrollBox) {
-        scrollBox.appendChild(bottomCard);
-      } else {
-        var footer = aside.querySelector("footer");
-        if (footer) aside.insertBefore(bottomCard, footer);
-        else aside.appendChild(bottomCard);
-      }
-    })();
-  </script>
-
-  <!-- ===================================================================== -->
-  <!-- 3. SCHEDA FALESIA RINNOVATA (Foto in alto) + TASTO INDIETRO + ZOOM GPS -->
-  <!-- ===================================================================== -->
-  <script>
-    (function () {
-      var isRenderingCustom = false;
-      var lastPushedCragId = null;
-
-      function tr(key, fallback) {
-        if (typeof t === "function") {
-          var val = t(key);
-          if (val && val !== key) return val;
-        }
-        return fallback;
-      }
-
-      window.focusMapOnSelectedCrag = function (extraUserLatLng) {
-        if (typeof map === "undefined" || typeof state === "undefined" || !state.selectedId) return;
-        map.invalidateSize({ animate: false });
-        var size = map.getSize();
-        if (!size || size.x === 0 || size.y === 0) return;
-
-        var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-        if (!crag) return;
-
-        var points = [crag.parcheggioCoords];
-        if (state.gpxCache && state.gpxCache[crag.id] && state.gpxCache[crag.id].points.length > 1) {
-          points = [crag.parcheggioCoords].concat(
-            state.gpxCache[crag.id].points.map(function (p) { return [p[0], p[1]]; })
-          );
-        }
-        if (crag.bivioCritico && crag.bivioCritico.coords) {
-          points.push(crag.bivioCritico.coords);
-        }
-
-        if (extraUserLatLng && typeof haversineMeters === "function") {
-          var distMeters = haversineMeters(
-            extraUserLatLng[0],
-            extraUserLatLng[1],
-            crag.parcheggioCoords[0],
-            crag.parcheggioCoords[1]
-          );
-          if (distMeters <= 15000) {
-            points.push(extraUserLatLng);
-            map.fitBounds(L.latLngBounds(points), { padding: [55, 55], maxZoom: 17 });
-            return;
-          } else if (typeof showToast === "function") {
-            var distKm = (distMeters / 1000).toFixed(0);
-            showToast("GPS attivo • Sei a " + distKm + " km: mappa centrata sulla traccia");
-          }
-        }
-
-        if (points.length > 1) {
-          map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 16 });
-        } else {
-          map.setView(crag.parcheggioCoords, 16);
-        }
-      };
-
-      function buildMetricsHtml(trackData, metrics) {
-        return (
-          '<div class="flex items-center justify-between gap-2">' +
-            '<h3 class="text-sm font-extrabold text-slate-900">' + tr("trailTitle", "Avvicinamento & Traccia GPX") + '</h3>' +
-            '<span class="text-[11px] font-bold ' + (trackData.isOfficialGpx ? 'text-emerald-700' : 'text-slate-400') + '">' +
-              (trackData.isOfficialGpx ? '✓ ' + tr("gpxOfficialBadge", "GPX verificato") : tr("gpxFallbackBadge", "Solo coordinate parcheggio")) +
-            '</span>' +
-          '</div>' +
-          '<div class="grid grid-cols-3 gap-2">' +
-            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
-              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricDist", "Distanza") + '</div>' +
-              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.distanceKm ? metrics.distanceKm + ' km' : '—') + '</div>' +
-            '</div>' +
-            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
-              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricElev", "Dislivello +") + '</div>' +
-              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.elevationGain !== null ? '+' + metrics.elevationGain + ' m' : '—') + '</div>' +
-            '</div>' +
-            '<div class="rounded-xl bg-limestone border border-stoneBorder/80 p-2.5 text-center">' +
-              '<div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">' + tr("metricTime", "Tempo stimato") + '</div>' +
-              '<div class="text-sm font-extrabold text-slate-900 mt-0.5">' + (metrics.estimatedMinutes ? '~' + metrics.estimatedMinutes + ' min' : '—') + '</div>' +
-            '</div>' +
-          '</div>'
-        );
-      }
-
-      function renderCleanDetailCard(crag, panelBody) {
-        var controlsBar = document.getElementById("controls-bar");
-        var communityCard =
-          document.getElementById("fa-community-bottom-card") ||
-          document.getElementById("community-bottom-card");
-
-        if (controlsBar) controlsBar.classList.add("hidden");
-        if (communityCard) communityCard.style.display = "none";
-
-        var color = (typeof ZONE_COLORS !== "undefined" && ZONE_COLORS[crag.zona]) || "#0c4a6e";
-        var cachedTrack = (state.gpxCache && state.gpxCache[crag.id]) || { points: [], isOfficialGpx: false };
-        var initialMetrics = typeof computeTrackMetrics === "function"
-          ? computeTrackMetrics(cachedTrack.points)
-          : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
-
-        var isVerified = crag.dataVerifica && crag.dataVerifica.toLowerCase().indexOf("verificare") === -1;
-        var navUrl =
-          "https://www.google.com/maps/dir/?api=1&destination=" +
-          crag.parcheggioCoords[0] + "," + crag.parcheggioCoords[1] + "&travelmode=driving";
-        var coordsFormatted = crag.parcheggioCoords[0].toFixed(4) + ", " + crag.parcheggioCoords[1].toFixed(4);
-
-        var photoPlaceholder =
-          '<div class="bg-slate-50/90 border-b border-stoneBorder px-4 py-3 flex items-center justify-between gap-2">' +
-            '<div class="flex items-center gap-2 text-slate-500 min-w-0">' +
-              '<svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
-                '<circle cx="12" cy="13" r="4"/>' +
-              '</svg>' +
-              '<span class="text-[11px] font-medium truncate">' + tr("photoSectionTitle", "Spazio foto parete / accesso") + '</span>' +
-            '</div>' +
-            '<button type="button" class="photo-contribute-btn text-[11px] font-extrabold text-sea hover:underline shrink-0 touch-manipulation">' +
-              '+ ' + tr("photoSendAction", "Invia foto") +
-            '</button>' +
-          '</div>';
-
-        var topPhotoHtml = crag.foto
-          ? '<div>' +
-              '<img src="' + encodeURI(crag.foto) + '" alt="' + crag.nome + '" ' +
-              'onerror="this.classList.add(\'hidden\'); this.nextElementSibling.classList.remove(\'hidden\');" ' +
-              'class="w-full h-48 sm:h-52 object-cover border-b border-stoneBorder" />' +
-              '<div class="hidden">' + photoPlaceholder + '</div>' +
-            '</div>'
-          : photoPlaceholder;
-
-        panelBody.innerHTML =
-          '<div class="space-y-3.5" data-fa-v2-detail="' + crag.id + '">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<button id="fa-v2-back-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-sea hover:text-seaDark bg-white px-3.5 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
-                '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
-                '<span>' + tr("backToList", "Elenco falesie") + '</span>' +
-              '</button>' +
-              '<button id="fa-v2-report-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sea bg-white px-3 py-2 rounded-xl border border-stoneBorder shadow-2xs transition touch-manipulation">' +
-                '<svg class="w-3.5 h-3.5 text-seaBright" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>' +
-                '<span>' + tr("reportShortBtn", "Segnala") + '</span>' +
-              '</button>' +
-            '</div>' +
-
-            '<div class="bg-white rounded-2xl border border-stoneBorder overflow-hidden shadow-2xs">' +
-              topPhotoHtml +
-              '<div class="p-4 space-y-3.5">' +
-                '<div>' +
-                  '<div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider mb-1" style="color:' + color + ';">' +
-                    '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + color + ';"></span>' +
-                    '<span class="truncate">' + crag.zona + '</span>' +
-                  '</div>' +
-                  '<h2 class="text-xl font-extrabold text-slate-900 tracking-tight leading-tight">' + crag.nome + '</h2>' +
-                  '<div class="flex flex-wrap items-center gap-2 mt-2.5">' +
-                    '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-bold">☀ ' + tr("expPrefix", "Esp.") + ' ' + crag.esposizione + '</span>' +
-                    '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ' +
-                      (isVerified ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-slate-100 border border-slate-200 text-slate-600') + '">' +
-                      (isVerified ? '✓ ' + tr("verifiedPrefix", "Verificata:") + ' ' + crag.dataVerifica : tr("toVerifyLabel", "Da verificare")) +
-                    '</span>' +
-                  '</div>' +
-                '</div>' +
-
-                '<div class="grid grid-cols-2 gap-2.5 pt-0.5">' +
-                  '<button id="fa-v2-gps-btn" type="button" class="py-3 px-3 rounded-xl font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-2 touch-manipulation ' +
-                    (state.gpsWatchId ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-sea hover:bg-seaDark text-white') + '">' +
-                    '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
-                    '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>' +
-                  '</button>' +
-                  '<a href="' + navUrl + '" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-terracotta hover:bg-terracottaHover active:scale-[0.99] text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-2 transition touch-manipulation">' +
-                    '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>' +
-                    '<span>' + tr("navigateParkingBtn", "Parcheggio") + '</span>' +
-                  '</a>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-
-            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3">' +
-              '<div id="fa-v2-metrics-box" class="space-y-3">' +
-                buildMetricsHtml(cachedTrack, initialMetrics) +
-              '</div>' +
-              (crag.bivioCritico
-                ? '<div class="rounded-xl bg-amber-50 border border-amber-300 p-3 flex items-start gap-2.5">' +
-                    '<span class="w-5 h-5 rounded-md bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">!</span>' +
-                    '<div class="text-xs text-amber-950 leading-relaxed"><strong class="block font-extrabold text-amber-900">' + tr("criticalForkTitle", "Attenzione al bivio") + '</strong><span>' + crag.bivioCritico.testo + '</span></div>' +
-                  '</div>'
-                : '') +
-              (crag.gpxFile
-                ? '<a href="' + encodeURI(crag.gpxFile) + '" download class="w-full py-2.5 px-4 rounded-xl bg-limestone hover:bg-slate-100 border border-stoneBorder text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition touch-manipulation">' +
-                    '<svg class="w-4 h-4 text-sea" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
-                    '<span>' + tr("downloadGpxBtn", "Scarica .GPX") + '</span>' +
-                  '</a>'
-                : '') +
-            '</section>' +
-
-            '<section class="bg-white rounded-2xl border border-stoneBorder p-4 shadow-2xs space-y-3.5">' +
-              '<div class="space-y-1.5">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">' +
-                    '<span class="w-4 h-4 rounded bg-sky-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center">P</span>' +
-                    '<span>' + tr("parkingTitle", "Parcheggio") + '</span>' +
-                  '</h3>' +
-                  '<button id="fa-v2-copy-coords" type="button" data-coords="' + crag.parcheggioCoords[0] + ', ' + crag.parcheggioCoords[1] + '" class="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-sea bg-limestone px-2 py-0.5 rounded-md border border-stoneBorder transition touch-manipulation">' +
-                    '<span>' + coordsFormatted + '</span>' +
-                  '</button>' +
-                '</div>' +
-                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.parcheggio + '</p>' +
-              '</div>' +
-              '<div class="pt-3.5 border-t border-stoneBorder space-y-1.5">' +
-                '<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">' + tr("cragInfoTitle", "Accesso & Note parete") + '</h3>' +
-                '<p class="text-xs text-slate-600 leading-relaxed">' + crag.note + '</p>' +
-              '</div>' +
-            '</section>' +
-          '</div>';
-
-        document.getElementById("fa-v2-back-btn").addEventListener("click", function () {
-          if (window.history && window.history.state && window.history.state.faCragId) {
-            window.history.back();
-          } else {
-            returnToCragList();
-          }
-        });
-
-        document.getElementById("fa-v2-copy-coords").addEventListener("click", function () {
-          var coordsVal = this.getAttribute("data-coords");
-          var temp = document.createElement("textarea");
-          temp.value = coordsVal;
-          document.body.appendChild(temp);
-          temp.select();
-          document.execCommand("copy");
-          document.body.removeChild(temp);
-          if (typeof showToast === "function") showToast("Coordinate copiate: " + coordsVal);
-        });
-
-        document.getElementById("fa-v2-gps-btn").addEventListener("click", function () {
-          if (window.innerWidth < 768 && typeof switchMobileTab === "function") {
-            switchMobileTab("map");
-          }
-          if (typeof toggleGpsLive === "function") toggleGpsLive();
-          setTimeout(function () {
-            var btn = document.getElementById("fa-v2-gps-btn");
-            if (btn) {
-              btn.innerHTML =
-                '<span class="w-2.5 h-2.5 rounded-full ' + (state.gpsWatchId ? 'bg-white animate-ping' : 'bg-sky-300') + ' shrink-0"></span>' +
-                '<span>' + (state.gpsWatchId ? tr("gpsLiveActive", "GPS Attivo") : tr("gpsLive", "GPS Live")) + '</span>';
-            }
-          }, 80);
-        });
-
-        var openFeedback = function () {
-          var prefill = crag.nome + " (" + crag.zona + ")";
-          if (typeof openCommunityModal === "function") {
-            openCommunityModal(prefill);
-          } else {
-            var cragInput = document.getElementById("contrib-crag");
-            var commModal = document.getElementById("community-modal");
-            if (cragInput) cragInput.value = prefill;
-            if (commModal) commModal.classList.remove("hidden");
-          }
-        };
-
-        document.getElementById("fa-v2-report-btn").addEventListener("click", openFeedback);
-        panelBody.querySelectorAll(".photo-contribute-btn").forEach(function (btn) {
-          btn.addEventListener("click", openFeedback);
-        });
-
-        if (typeof loadCragTrack === "function") {
-          loadCragTrack(crag).then(function (trackData) {
-            if (state.selectedId !== crag.id) return;
-            var box = document.getElementById("fa-v2-metrics-box");
-            if (!box) return;
-            var metrics = typeof computeTrackMetrics === "function"
-              ? computeTrackMetrics(trackData.points)
-              : { distanceKm: null, elevationGain: null, estimatedMinutes: null };
-            box.innerHTML = buildMetricsHtml(trackData, metrics);
-          });
-        }
-      }
-
-      function returnToCragList() {
-        state.selectedId = null;
-        lastPushedCragId = null;
-        if (typeof activeCragLayer !== "undefined") activeCragLayer.clearLayers();
-        if (window.innerWidth < 768 && state.mobileView === "map" && typeof switchMobileTab === "function") {
-          switchMobileTab("list");
-        }
-        if (typeof renderSidebar === "function") renderSidebar();
-        if (typeof renderOverviewMarkers === "function") renderOverviewMarkers();
-        syncPanelBody();
-        var scrollBox = document.getElementById("unified-sidebar-scroll") || document.getElementById("sidebar-scroll");
-        if (scrollBox) scrollBox.scrollTop = 0;
-      }
-
-      window.addEventListener("popstate", function () {
-        if (typeof state !== "undefined" && state.selectedId) {
-          returnToCragList();
-        }
-      });
-
-      var panelBodyEl = document.getElementById("panel-body");
-
-      function syncPanelBody() {
-        if (isRenderingCustom || !panelBodyEl || typeof state === "undefined") return;
-        isRenderingCustom = true;
-
-        try {
-          if (state.selectedId) {
-            var crag = FALESIE.find(function (c) { return c.id === state.selectedId; });
-            if (crag) {
-              if (lastPushedCragId !== crag.id && window.history && window.history.pushState) {
-                if (!window.history.state || !window.history.state.faCragId) {
-                  window.history.pushState({ faCragId: crag.id }, "", "#" + crag.id);
-                } else {
-                  window.history.replaceState({ faCragId: crag.id }, "", "#" + crag.id);
-                }
-                lastPushedCragId = crag.id;
-              }
-
-              if (!panelBodyEl.querySelector('[data-fa-v2-detail="' + crag.id + '"]')) {
-                renderCleanDetailCard(crag, panelBodyEl);
-              }
-            }
-          } else {
-            lastPushedCragId = null;
-            var controlsBar = document.getElementById("controls-bar");
-            var communityCard =
-              document.getElementById("fa-community-bottom-card") ||
-              document.getElementById("community-bottom-card");
-            if (controlsBar) controlsBar.classList.remove("hidden");
-            if (communityCard) communityCard.style.display = "block";
-
-            panelBodyEl.querySelectorAll(".crag-card p").forEach(function (p) {
-              p.remove();
-            });
-          }
-        } finally {
-          isRenderingCustom = false;
-        }
-      }
-
-      if (panelBodyEl && typeof MutationObserver !== "undefined") {
-        var observer = new MutationObserver(function () {
-          if (!isRenderingCustom) syncPanelBody();
-        });
-        observer.observe(panelBodyEl, { childList: true });
-      }
-
-      syncPanelBody();
-
-      var origToggleGps = typeof toggleGpsLive === "function" ? toggleGpsLive : null;
-      if (origToggleGps) {
-        window.toggleGpsLive = function () {
-          var wasOff = !state.gpsWatchId;
-          origToggleGps();
-          if (wasOff && state.selectedId) {
-            setTimeout(function () { window.focusMapOnSelectedCrag(); }, 60);
-            setTimeout(function () {
-              if (state.userMarker) {
-                var ll = state.userMarker.getLatLng();
-                window.focusMapOnSelectedCrag([ll.lat, ll.lng]);
-              } else {
-                window.focusMapOnSelectedCrag();
-              }
-            }, 1500);
-          }
-        };
-      }
-    })();
-  </script>
-<!-- Posiziona subito tutti i pallini falesie alla fine della relativa traccia GPX -->
-  <script>
-    (function () {
-      if (typeof FALESIE === "undefined" || typeof loadCragTrack !== "function" || typeof renderOverviewMarkers !== "function") return;
-
-      var refreshTimer = null;
-      function aggiornaPalliniMappa() {
-        clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(function () {
-          renderOverviewMarkers();
-        }, 80);
-      }
-
-      Promise.all(
-        FALESIE.map(function (crag) {
-          if (!crag.gpxFile) return Promise.resolve();
-          return loadCragTrack(crag)
-            .then(function () {
-              aggiornaPalliniMappa();
-            })
-            .catch(function () {});
-        })
-      ).then(function () {
-        renderOverviewMarkers();
-      });
-    })();
+    if (window.innerWidth < 768) {
+      setMobileTab('list');
+    }
   </script>
 </body>
 </html>
