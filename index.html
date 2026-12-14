@@ -2997,5 +2997,32 @@ ${trkpts}
       }
     })();
   </script>
+<!-- Posiziona subito tutti i pallini falesie alla fine della relativa traccia GPX -->
+  <script>
+    (function () {
+      if (typeof FALESIE === "undefined" || typeof loadCragTrack !== "function" || typeof renderOverviewMarkers !== "function") return;
+
+      var refreshTimer = null;
+      function aggiornaPalliniMappa() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(function () {
+          renderOverviewMarkers();
+        }, 80);
+      }
+
+      Promise.all(
+        FALESIE.map(function (crag) {
+          if (!crag.gpxFile) return Promise.resolve();
+          return loadCragTrack(crag)
+            .then(function () {
+              aggiornaPalliniMappa();
+            })
+            .catch(function () {});
+        })
+      ).then(function () {
+        renderOverviewMarkers();
+      });
+    })();
+  </script>
 </body>
 </html>
