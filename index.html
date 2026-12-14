@@ -52,6 +52,13 @@
       color: #0f172a;
       overscroll-behavior: none;
     }
+    #map {
+      touch-action: none;
+    }
+    .crag-fixed-dot-icon {
+      background: transparent !important;
+      border: none !important;
+    }
 
     /* Popup Leaflet curati e leggibili */
     .leaflet-popup-content-wrapper {
@@ -318,6 +325,19 @@
     <!-- =================================================================== -->
     <main id="map-pane" class="hidden md:block relative flex-1 h-full w-full z-0">
       <div id="map" class="h-full w-full bg-slate-200"></div>
+      <button
+        id="compass-reset-btn"
+        type="button"
+        class="hidden absolute top-[88px] left-3 z-[800] w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md text-slate-800 shadow-lg border border-stoneBorder flex items-center justify-center hover:bg-limestone active:scale-95 transition touch-manipulation"
+        title="Riporta il Nord in alto"
+        aria-label="Riporta il Nord in alto"
+      >
+        <svg id="compass-needle-icon" class="w-5 h-5 transition-transform duration-75" viewBox="0 0 24 24" fill="none">
+          <polygon points="12,2 15.5,12 12,10.5 8.5,12" fill="#dc2626"/>
+          <polygon points="12,22 15.5,12 12,13.5 8.5,12" fill="#94a3b8"/>
+          <circle cx="12" cy="12" r="1.6" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+        </svg>
+      </button>
 
       <!-- Selettore Layer Cartografici (Top-Right) -->
       <div class="absolute top-3 right-3 z-[800] flex items-center bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-lg border border-stoneBorder">
@@ -540,7 +560,7 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
   <script>
     /* =========================================================================
        CONFIGURAZIONE RAPIDA (QUI AGGIUNGI FALESIE, TRACCE GPX E FOTO)
@@ -1170,8 +1190,38 @@
     const map = L.map('map', {
       center: [44.199, 8.345],
       zoom: 13,
-      zoomControl: true
+      zoomControl: true,
+      rotate: true,
+      touchRotate: true,
+      rotateControl: false
     });
+
+    const compassResetBtn = document.getElementById('compass-reset-btn');
+    const compassNeedleIcon = document.getElementById('compass-needle-icon');
+    function updateCompassRotation() {
+      if (!compassResetBtn || !compassNeedleIcon || typeof map.getBearing !== 'function') return;
+      const bearing = map.getBearing();
+      const normalized = ((bearing % 360) + 360) % 360;
+      if (normalized > 1 && normalized < 359) {
+        compassResetBtn.classList.remove('hidden');
+        compassNeedleIcon.style.transform = `rotate(${bearing}deg)`;
+      } else {
+        compassResetBtn.classList.add('hidden');
+        compassNeedleIcon.style.transform = 'rotate(0deg)';
+      }
+      try {
+        const renderer = map.getRenderer(activeTrackLayerGroup);
+        if (renderer && typeof renderer._update === 'function') renderer._update();
+      } catch (e) {}
+    }
+    map.on('rotate', updateCompassRotation);
+    if (compassResetBtn) {
+      compassResetBtn.addEventListener('click', () => {
+        if (typeof map.setBearing === 'function') {
+          map.setBearing(0);
+          updateCompassRotation();
+        }
+      });
 
     // Nitidezza extra per schermi Retina (iPhone / iPad)
     const retinaStyle = document.createElement("style");
@@ -1532,7 +1582,7 @@
       // Prova a caricare il file .gpx esterno (es. tracce/rocca-di-perti-centrale.gpx)
       if (crag.gpxFile && window.location.protocol.startsWith('http')) {
         try {
-          const response = await fetch(crag.gpxFile);
+          const response = await fetch(encodeURI(crag.gpxFile));
           if (response.ok) {
             const xmlText = await response.text();
             const points = parseGpxXml(xmlText);
@@ -1619,7 +1669,73 @@
       legendToggleBtn.setAttribute('aria-expanded', 'false');
 
       renderZoneLegend();
-      renderOverviewMarkers();
+      function getCragEndpointCoords(crag) {
+      const loaded = state.loadedTracks[crag.id];
+      if (loaded && loaded.points && loaded.points.length >= 2) {
+        const lastGpxPt = loaded.points[loaded.points.length - 1];
+        return [lastGpxPt[0], lastGpxPt[1]];
+      }
+      if (crag.tracciaDemo && crag.tracciaDemo.length > 0) {
+        const lastDemoPt = crag.tracciaDemo[crag.tracciaDemo.length - 1];
+        return [lastDemoPt[0], lastDemoPt[1]];
+      }
+      return crag.parcheggioCoords;
+    }
+
+    function openCragFromMapPopup(cragId) {
+      map.closePopup();
+      selectCrag(cragId);
+      if (window.innerWidth < 768) {
+        setMobileTab('list');
+      }
+    }
+
+    function renderOverviewMarkers() {
+      overviewLayerGroup.clearLayers();
+      const visibleCrags = getFilteredCrags();
+
+      visibleCrags.forEach((crag) => {
+        const color = getZoneColor(crag.zona);
+        const isSelected = state.selectedCragId === crag.id;
+        const coords = getCragEndpointCoords(crag);
+        const size = isSelected ? 22 : 18;
+        const borderWidth = isSelected ? 3 : 2.5;
+
+        const marker = L.marker([coords[0], coords[1]], {
+          icon: L.divIcon({
+            className: 'crag-fixed-dot-icon',
+            html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${borderWidth}px solid #ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.38);box-sizing:border-box;"></div>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            popupAnchor: [0, -(size / 2)]
+          }),
+          zIndexOffset: isSelected ? 600 : 300
+        });
+
+        const popupHtml = `
+          <div style="min-width:190px;max-width:235px;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:${color};margin-bottom:3px;">
+              <span style="width:8px;height:8px;border-radius:9999px;background:${color};flex-shrink:0;"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crag.zona}</span>
+            </div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;line-height:1.25;">${crag.nome}</div>
+            <div style="font-size:11px;color:#475569;margin-top:4px;">
+              ☀ ${t('expShortPrefix')} <strong>${translateExposureValue(crag.esposizione)}</strong>
+            </div>
+            <button
+              type="button"
+              onclick="openCragFromMapPopup('${crag.id}')"
+              style="margin-top:9px;width:100%;padding:8px 10px;border-radius:10px;background:#0c4a6e;color:#ffffff;font-weight:700;font-size:12px;border:none;cursor:pointer;"
+            >
+              Apri scheda falesia →
+            </button>
+          </div>
+        `;
+
+        marker.bindPopup(popupHtml, { closeButton: true, offset: [0, -2] });
+        marker.addTo(overviewLayerGroup);
+      });
+    }
       renderPanel();
       if (!state.selectedCragId) fitVisibleCrags();
     }
@@ -1788,14 +1904,7 @@
       const visible = getFilteredCrags();
       if (visible.length === 0) return;
 
-      const coords = visible.map((c) => {
-        if (c.tracciaDemo && c.tracciaDemo.length > 0) {
-          const last = c.tracciaDemo[c.tracciaDemo.length - 1];
-          return [last[0], last[1]];
-        }
-        return c.parcheggioCoords;
-      });
-
+      const coords = visible.map((c) => getCragEndpointCoords(c));
       const bounds = L.latLngBounds(coords);
       map.fitBounds(bounds.pad(0.22), { maxZoom: 14 });
     }
@@ -2053,6 +2162,16 @@
       const crag = FALESIE.find((c) => c.id === id);
       if (!crag) return;
 
+      try {
+        if (window.history && window.history.pushState) {
+          if (!window.history.state || !window.history.state.cragId) {
+            window.history.pushState({ cragId: id }, '', `#${encodeURIComponent(id)}`);
+          } else if (window.history.state.cragId !== id) {
+            window.history.replaceState({ cragId: id }, '', `#${encodeURIComponent(id)}`);
+          }
+        }
+      } catch (e) {}
+
       state.selectedCragId = id;
       renderOverviewMarkers();
       renderPanel();
@@ -2064,13 +2183,31 @@
       }
     }
 
-    function deselectCrag() {
+    function deselectCrag(fromPopstate = false) {
+      if (!fromPopstate) {
+        try {
+          if (window.history && window.history.state && window.history.state.cragId) {
+            window.history.back();
+            return;
+          }
+        } catch (e) {}
+      }
+
       state.selectedCragId = null;
       activeTrackLayerGroup.clearLayers();
       renderOverviewMarkers();
       renderPanel();
+      if (window.innerWidth < 768) {
+        setMobileTab('list');
+      }
       fitVisibleCrags();
     }
+
+    window.addEventListener('popstate', () => {
+      if (state.selectedCragId) {
+        deselectCrag(true);
+      }
+    });
 
     function resetAllFilters() {
       state.selectedZone = 'TUTTE';
@@ -2310,6 +2447,12 @@ ${trkpts}
     setLanguage(state.lang);
     renderOverviewMarkers();
     fitVisibleCrags();
+      Promise.all(
+      FALESIE.map((crag) => loadTrackForCrag(crag).catch(() => {}))
+    ).then(() => {
+      renderOverviewMarkers();
+      if (!state.selectedCragId) fitVisibleCrags();
+    });
     if (window.innerWidth < 768) {
       setMobileTab('list');
     }
